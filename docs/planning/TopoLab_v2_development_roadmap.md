@@ -1,5 +1,7 @@
 # TopoLab v2 Development Roadmap
 
+**The y-midplane candidate passed one public full/half equivalence and timing check.** Next is the bounded three-case falsification for frozen P/17 after protected release. Uniform remains the default. [Public evidence](../validation/p17_y_midplane_public.md)
+
 **R5 completed the fixed panel and H/17 failed scientific acceptance.** The small grid met the 0.90 timing thresholds. The large grid exceeded both thresholds and accounted for all three H/17 failures. No H seed passed its registered gate. Diagnose the exposed cases before freezing any new candidate. A full C pass remains the prerequisite for independent new-sample confirmation. [Independent result and closed ledger](../validation/native_c_r5_result.md)
 
 **R5 registered a new formal B and conditional C.** The owner resolved the scope of B4.51's exhausted quotas and R1-only instruction. R5 requires review, protected release and independent verification of its own B before C producer reservation goes to platform approval. Independent new-sample confirmation follows complete scientific C acceptance. [R5 contract and entry conditions](native_c_owner_authorization.md)

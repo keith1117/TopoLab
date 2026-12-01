@@ -1,6 +1,8 @@
 # Current project status
 
-Updated 2026-11-28 UTC. **Full v2 remains open.** Uniform remains the default and fixed P/17 is unrepaired.
+**December 1.** A fixed P/17 y-midplane candidate passed its single public 40-step equivalence and timing check. Three exposed quality attempts require protected release and independent case-by-case acceptance. [Public evidence and contract](validation/p17_y_midplane_public.md)
+
+Updated 2026-12-01 UTC. **Full v2 remains open.** Uniform remains the default and fixed P/17 is unrepaired.
 
 ## R5 completed formal C and failed the H/17 scientific gate
 

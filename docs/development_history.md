@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-01 UTC — Fixed P/17 transverse symmetry passed its public gate
+
+One 40+40-step pair saved 34.4092% on its registered synthetic problem. The independent review accepted both trajectories. [Public result and bounded next gate](validation/p17_y_midplane_public.md)
+
 ## 2026-11-28 UTC — Independent R5 panel rejected fixed H/17
 
 The R5 scientific release passed its own formal B and completed the first independent numerical review of all 360 C rows in this series. Three H/17 attempts failed on the larger grid. Nine of eleven predicates failed. R5 closed its leases and booked 14,760 FULL seconds for B and C. [R5 terminal evidence](validation/native_c_r5_result.md)
