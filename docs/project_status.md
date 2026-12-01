@@ -1,6 +1,6 @@
 # Current project status
 
-**December 1.** A fixed P/17 y-midplane candidate passed its single public 40-step equivalence and timing check. Three exposed quality attempts require protected release and independent case-by-case acceptance. [Public evidence and contract](validation/p17_y_midplane_public.md)
+**December 1.** The fixed P/17 y-midplane experiment closed indeterminate before its first reference. The native public pair saved 34.4092%. B1 weight custody stopped on a missing historical contract file. All three exposed quality ratios remain unmeasured. [Terminal result and closed accounts](validation/p17_y_midplane_result.md)
 
 Updated 2026-12-01 UTC. **Full v2 remains open.** Uniform remains the default and fixed P/17 is unrepaired.
 

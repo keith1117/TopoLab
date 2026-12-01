@@ -1,6 +1,6 @@
 # TopoLab v2 Development Roadmap
 
-**The y-midplane candidate passed one public full/half equivalence and timing check.** Next is the bounded three-case falsification for frozen P/17 after protected release. Uniform remains the default. [Public evidence](../validation/p17_y_midplane_public.md)
+**The fixed P/17 y-midplane quality experiment closed indeterminate.** Its single public pair passed the equivalence and 30% timing gate. The B1 historical-checkout dependency stopped custody before the first exposed case. Full v2 still requires reproducible same-quality end-to-end acceleration. [Terminal result](../validation/p17_y_midplane_result.md)
 
 **R5 completed the fixed panel and H/17 failed scientific acceptance.** The small grid met the 0.90 timing thresholds. The large grid exceeded both thresholds and accounted for all three H/17 failures. No H seed passed its registered gate. Diagnose the exposed cases before freezing any new candidate. A full C pass remains the prerequisite for independent new-sample confirmation. [Independent result and closed ledger](../validation/native_c_r5_result.md)
 
