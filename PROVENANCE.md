@@ -1848,3 +1848,8 @@ timings come from separate actual reads of the registered reference unit.
 The historical failure record has neither field. The provider responsible
 for the previous timeout remains unknown.
 [Read recovery contract](docs/planning/r0_read_input_recovery.md)
+
+
+## December 2026 transverse-reflection development experiment
+
+TopoLab independently derived the half-domain load, conjugate displacement parity and design-gradient lifting from the existing Hex8 linear-elastic equations. The published [COMSOL antisymmetry boundary description](https://doc.comsol.com/6.4/doc/com.comsol.help.sme/sme_ug_solid.07.068.html) provided a terminology and boundary-condition cross-check. The software uses TopoLab's own element, solver, filter and OC implementations.

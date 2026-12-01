@@ -1,0 +1,109 @@
+{
+  "id": "p17-y-midplane-20261201-a1",
+  "registered_base": "88c05d3e90ec1241369c6cca3d5a39a0168c7982",
+  "stage": "public first, one pair",
+  "positive_fixture": {
+    "shape": [
+      24,
+      12,
+      6
+    ],
+    "lengths": [
+      12,
+      6,
+      3
+    ],
+    "material": [
+      1000,
+      1,
+      0.3
+    ],
+    "fixed": "x-min xyz",
+    "force": {
+      "node_xyz": [
+        24,
+        6,
+        3
+      ],
+      "axis": "y",
+      "magnitude": -1
+    },
+    "volume_fraction": 0.5,
+    "filter_radius": 1.5,
+    "penalty": 3,
+    "min_density": 0.001,
+    "move_limit": 0.2,
+    "design_by_zero_based_element_x": "0.5 + 0.0625 * (2 * (ex % 2) - 1)"
+  },
+  "negative_fixtures": [
+    "move point to (24,5,3)",
+    "add unpaired y-min fixed support"
+  ],
+  "arm_order": [
+    "full",
+    "half"
+  ],
+  "steps_per_arm": 40,
+  "pair_count": 1,
+  "first_arm_preheat": false,
+  "time_scope": "Each arm from problem preparation and identical initial density creation through all fresh FEM, 40 OC updates, mirrored reconstruction if applicable, equal durable full-field output. Include extra full terminal solve on half arm.",
+  "saved_min_fraction": 0.3,
+  "tolerances": {
+    "compliance_and_load_work": [
+      1e-09,
+      0
+    ],
+    "full_half_displacement": [
+      1e-09,
+      1e-12
+    ],
+    "full_half_reaction": [
+      1e-09,
+      1e-10
+    ],
+    "density_and_oc": [
+      1e-09,
+      1e-12
+    ],
+    "sensitivity_and_gradient": [
+      1e-09,
+      1e-10
+    ],
+    "volume_filter_invariant_atol": 1e-12,
+    "relative_equilibrium": 1e-08,
+    "full_same_operator_terminal": [
+      1e-09,
+      0
+    ],
+    "target_volume_absolute": 0.005
+  },
+  "role_RSS_bytes": 4294967296,
+  "budget": {
+    "public": 240,
+    "producer": 600,
+    "auditor": 240,
+    "shared_FULL": 120
+  },
+  "public_stop": "any equivalence failure, or fraction saved <0.30, seals this experiment without any exposed row; unknown resource, exit or clock stops indeterminate",
+  "science_order": [
+    "55c1b3e6",
+    "033f380c",
+    "838e2ccc"
+  ],
+  "science_gate": "Fresh uniform matched R5 relative tolerance 1e-9 relative only. First compliance <=1.001x fresh same-case uniform, no fallback, volume <=0.005, original convergence and full terminal audit. Independent row gate before next row.",
+  "blocked_until": [
+    "public acceptance",
+    "independent code review",
+    "local validations",
+    "protected PR and exact merge pass all four CI jobs",
+    "independent exact-merge real entry signoff"
+  ],
+  "scope": "Only three exposed cases. No confirmation inputs, formal B/C, other weights or training.",
+  "frozen_thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1"
+  }
+}

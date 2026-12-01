@@ -72,6 +72,10 @@ to a frozen convention requires a documented reason and regression-test update.
 - The unconstrained element/global stiffness is positive semidefinite because of rigid
   body modes; test positive definiteness only after sufficient supports are applied.
 
+## Opt-in P/17 transverse midplane experiment
+
+For the registered single y-directed midplane point load, reflection of each full vector field swaps y nodes and changes the sign of the y component. With the reflected force equal to the negative original, displacement is antisymmetric under that vector reflection. On the cut, x and z displacement vanish and y displacement remains free. Each half receives half the signed point load. Reconstruct full compliance by doubling the half-domain work and use both element contributions in the tied design gradient. The full-grid filter includes cross-plane neighbors. Retain the reduced field and the original full-grid filtered field independently when roundoff differs. Use the original full-grid operator for terminal evidence. These conventions apply to the [three-case development protocol](planning/p17_y_midplane_public_protocol.json).
+
 ## Boundary conditions and loads
 
 - A direction is an axis (`x`, `y`, `z`) or DOF index (`0`, `1`, `2`).
