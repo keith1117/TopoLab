@@ -1,0 +1,44 @@
+{
+  "B1_version": "94e1ccdd7629cfbb697797da4235351c1fdefbcde8c40085dd0876ab3b6b23a7",
+  "approved_by_owner": true,
+  "budget_seconds": {
+    "independent": 240,
+    "production": 600,
+    "public": 240,
+    "shared_FULL": 120
+  },
+  "case_access": "one certified P/17 checkpoint, only these three existing case definitions and registered R5 controls with isolated roles; no new samples and no B/C",
+  "case_gate": "One controller attempt, reference first; allow candidate only after independent reference drift check of 1e-9 relative; original convergence, volume absolute <=0.005 and full terminal re-solve. First verified ratio >1.001 or fallback rejects, before later cases. Unverifiable issuer, drift, access/resources, budget exhaustion or absent original stops indeterminate. Three passes retain only exposed case quality hypothesis.",
+  "clock": "No pooling. Science disabled until independent exact admission. Reserve sufficient budget for both authenticated negative/positive control readbacks. Close on first terminal. Remaining engineering and audit hours may cover two-copy filing and protected report publication.",
+  "fees": "Public validation: complete bounded native/verification wall plus 10 per dispatch. Scientific production and numerical review: actual accounted wall plus 10 per native command and 1 per reference or candidate row, as in the signed case controller. Shared FULL 120 flat. No transfers or carryover.",
+  "host": "native Apple M2 arm64; five single-thread environment variables from registered protocol; resource maximum per role 4294967296 bytes",
+  "id": "p17-y-midplane-20261201-a2",
+  "issuance_commit": "d30c33b198099c09ee9c1fb7bbc14f43f8cf1676",
+  "issuance_plan": "d26d69bb62ff1488e12a52f2872f07ce00eac92eb4bd30413b53925411d4f739",
+  "known_FULL_start": 466943.8438871244,
+  "labor_person_seconds": {
+    "engineering": 50400,
+    "independent": 21600
+  },
+  "old_balances_carried": 0,
+  "owner_approved": true,
+  "previous_id": "p17-y-midplane-20261201-a1",
+  "previous_ledger_sha256": "54ad2518aa312f3f8702e74220a291d87f123b2edca7241ddd3a155a7b2a593b",
+  "previous_public_audit_sha256": "3200f492ecae76f4733525f0b5b7db67987cf1037fe9af14935ac9ea176aac70",
+  "previous_public_return_sha256": "46e5841afaad7b6c41800ef3384b79162f19d9a7494245bfd18370506846f8d7",
+  "previous_public_signoff_sha256": "4da42257af730e2443974ab20c828c1891dea4dfb44953f5c5a8ed15f6a15b15",
+  "previous_unpriced": "UNKNOWN_NOT_ZERO",
+  "protected_base": "46d3347899ea88a2a5d16b54c428c384d07e42f9",
+  "public_protocol_sha256": "e19635023cc2249aa8cfe5a48dea935ad1ecab516b83cc3d8e557797f9862158",
+  "registered_utc": "2026-12-01T21:23:01.329576+00:00",
+  "reserve_person_seconds": {
+    "engineering_publication_filing": 7200,
+    "independent_filing": 1800
+  },
+  "scientific_order": [
+    "55c1b3e6",
+    "033f380c",
+    "838e2ccc"
+  ],
+  "scope": "Diagnose the previously missing historical proposal. Require returning raw bytes read by the actual custodian, bound to issuer commit, plan, expected SHA-256 and version. Missing file and wrong binding refuse before weight or first row. Independent code, protected PR and exact main four CI each. Reuse the once-measured public pair if independently applicable; if necessary, at most one equivalent pair, floor 30%."
+}
