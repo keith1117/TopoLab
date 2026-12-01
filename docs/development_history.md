@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-01 UTC — Fixed P/17 y-midplane custody retry closed
+
+The fixed P/17 y-midplane custody retry closed indeterminate. Recovery of the B1 issuer checkout passed its 137 source checks. The earlier public replay checkout then failed to open its copy of the proposal. The controller dispatched 0 candidates and filed 0 independent case decisions. [A2 evidence and accounts](validation/p17_y_midplane_custody_retry_result.md)
+
 ## 2026-12-01 UTC — Fixed P/17 y-midplane development experiment closed
 
 The y-midplane experiment stopped with an indeterminate result. The controller dispatched 0 fresh uniform references and 0 first candidate attempts. Independent reviewers filed 0 case decisions. Uniform remains the default. [Case decisions and ledger](validation/p17_y_midplane_result.md)
