@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-01 UTC — Fixed P/17 y-midplane development experiment closed
+
+The y-midplane experiment stopped with an indeterminate result. The controller dispatched 0 fresh uniform references and 0 first candidate attempts. Independent reviewers filed 0 case decisions. Uniform remains the default. [Case decisions and ledger](validation/p17_y_midplane_result.md)
+
 ## 2026-12-01 UTC — Fixed P/17 transverse symmetry passed its public gate
 
 One 40+40-step pair saved 34.4092% on its registered synthetic problem. The independent review accepted both trajectories. [Public result and bounded next gate](validation/p17_y_midplane_public.md)
