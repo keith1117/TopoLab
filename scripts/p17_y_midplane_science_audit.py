@@ -6,6 +6,7 @@ import importlib.util
 import json
 import math
 import os
+import re
 import resource
 import stat
 import sys
@@ -264,7 +265,14 @@ def review(args):
     )
     ref, ref_sha = document(args.reference)
     row_check(ref, "reference", problem_sha)
+    require(
+        re.fullmatch(r"[0-9a-f]{64}", args.contract_sha256)
+        and re.fullmatch(r"[0-9a-f]{40}", args.science_commit),
+        "invalid contract or scientific revision binding",
+    )
     bound = {
+        "contract_sha256": args.contract_sha256,
+        "science_commit": args.science_commit,
         "case_id": case.case_id,
         "problem_sha256": problem_sha,
         "controls_sha256": controls_sha,
@@ -283,12 +291,15 @@ def review(args):
         )
         check_initial(case, ref)
         checked = audit_terminal(case, ref["legacy_witness"], old_ref, accepted=False)
-        require(
-            checked["quality_passed"] and close_ratio(checked["compliance"], old_ref),
-            f"reference drift or convergence: R5={old_ref}, new={checked['compliance']}",
-        )
+        drift = abs(checked["compliance"] - old_ref) / old_ref
+        if not close_ratio(checked["compliance"], old_ref):
+            status = "INDETERMINATE_REFERENCE_DRIFT"
+        else:
+            require(checked["quality_passed"], "reference convergence or quality")
+            status = "PASS_INDEPENDENT_REFERENCE"
         return {
-            "status": "PASS_INDEPENDENT_REFERENCE",
+            "status": status,
+            "relative_drift": drift,
             **bound,
             "terminal": checked,
             "R5_reference": old_ref,
@@ -426,6 +437,8 @@ def main():
     ap.add_argument("--problem", required=True, type=Path)
     ap.add_argument("--reference", required=True, type=Path)
     ap.add_argument("--controls", required=True, type=Path)
+    ap.add_argument("--contract-sha256", required=True)
+    ap.add_argument("--science-commit", required=True)
     ap.add_argument("--reference-only", action="store_true")
     ap.add_argument("--reference-receipt", type=Path)
     ap.add_argument("--candidate", type=Path)
@@ -450,6 +463,8 @@ def main():
         )
         raise
     print(json.dumps(reply, sort_keys=True, allow_nan=False), flush=True)
+    if reply["status"] == "INDETERMINATE_REFERENCE_DRIFT":
+        return 1
     return 2 if reply["status"].startswith("REJECT_") else 0
 
 

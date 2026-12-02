@@ -14,9 +14,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "scripts"), str(REPO / "src")]
 DATA = Path("/Users/keith1117/Documents/TopoLab-data")
-ROOT = DATA / "p17-y-midplane-20261202-a3"
-VAULT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a3-private")
-CONTROL_ROOT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a3-controls")
+ROOT = DATA / "p17-y-midplane-20261202-a4"
+VAULT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a4-private")
+CONTROL_ROOT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a4-controls")
 NEGATIVES = ("missing", "wrong-digest", "wrong-commit")
 READER = "three-case-weight-custodian"
 B1_MEMBER_ROLES = {
@@ -26,7 +26,7 @@ B1_MEMBER_ROLES = {
 }
 R5 = DATA / "native-bc-entry-20261127-r5"
 R5_RUN = Path("runs/topolab-native-bc-run-20261127-r5")
-CONTRACT_SHA = "5bd7a46a9b740a78e175f593f23820d46e230d592d053cc1e1211da57e0396ae"
+CONTRACT_SHA = "1dafaab702d40b301fdb1fef68d0a0952c5861efd9721cd8edfbc716ff9b0bf8"
 R5_CONTRACT_SHA = "dc658f4ef38d9af93b6dd0bc80f7eb29986c5e3a967fa0851cd09156e88c2b6d"
 VERSION = "94e1ccdd7629cfbb697797da4235351c1fdefbcde8c40085dd0876ab3b6b23a7"
 MEMBER = "checkpoints/P-17.safetensors"
@@ -376,6 +376,158 @@ def verify_admission_packet(stdout, contract, head, entry_sha):
     )
 
 
+def public_reference_original(original, directory, entry, args, reads, writable, expected_exit):
+    from p17_y_midplane_cases import sandbox_policy
+
+    prefix = directory.relative_to(ROOT)
+    dispatch = control_pair(ROOT, prefix / "dispatch.json", original["dispatch_sha256"])
+    receipt = control_pair(ROOT, prefix / "exit.json", original["exit_sha256"])
+    policy = paired_bytes(ROOT, prefix / "role.sb", original["policy_sha256"])
+    reply = control_pair(ROOT, prefix / "stdout.json", original["stdout_sha256"])
+    stderr = paired_bytes(ROOT, prefix / "stderr.txt", original["stderr_sha256"])
+    tmp = directory / "tmp"
+    argv = [
+        "/usr/bin/sandbox-exec",
+        "-f",
+        str(directory / "role.sb"),
+        str(REPO / ".venv/bin/python"),
+        "-I",
+        "-B",
+        str(entry),
+        *map(str, args),
+    ]
+    require(
+        dispatch["argv"] == receipt["argv"] == argv
+        and dispatch["cwd"] == receipt["cwd"] == str(tmp)
+        and dispatch["role_policy_sha256"]
+        == receipt["role_policy_sha256"]
+        == original["policy_sha256"]
+        and policy == sandbox_policy(entry, reads, [*writable, tmp]).encode()
+        and receipt["exit"] == original["raw_exit"] == expected_exit
+        and os.waitstatus_to_exitcode(receipt["wait_status"]) == expected_exit
+        and receipt["stdout_sha256"] == original["stdout_sha256"]
+        and receipt["stderr_sha256"] == original["stderr_sha256"]
+        and not stderr
+        and receipt["interruption"] is None
+        and receipt["end"] >= receipt["start"] == dispatch["start"]
+        and 0 < receipt["native_wait4_rss_bytes"] <= receipt["peak_rss_bytes"] <= 2**32
+        and receipt["peak_rss_bytes"] == original["peak_rss_bytes"],
+        "public reference role, grants, native exit or original streams differ",
+    )
+    return reply
+
+
+def verify_reference_gate(review, head):
+    from p17_y_midplane_cases import AUDIT, SCIENCE
+
+    require(
+        review["status"] == "PASS_PUBLIC_REFERENCE_PATH_INDEPENDENT"
+        and review["actor"] == "/root/independent_a4"
+        and review["contract_sha256"] == CONTRACT_SHA
+        and review["merged_commit"] == head
+        and set(review["originals"]) == {"produce-reference", "positive", "drift"},
+        "independent public reference review missing from this merge",
+    )
+    originals = review["originals"]
+    root = ROOT / "public-reference"
+    problem, row = root / "problem.json", root / "reference/row.json"
+    producer = public_reference_original(
+        originals["produce-reference"],
+        root / "produce-reference",
+        SCIENCE,
+        ["reference", "--problem", problem, "--output", row],
+        [problem],
+        [row.parent],
+        0,
+    )
+    require(
+        producer["role"] == "reference"
+        and producer["outcome"] == "TERMINAL_FOR_INDEPENDENT_REVIEW",
+        "incomplete public uniform production",
+    )
+    replies = []
+    for label in ("positive", "drift"):
+        parent = root / label
+        control, old_row = parent / "controls.json", parent / "reference-control.json"
+        positive = label == "positive"
+        reply = public_reference_original(
+            originals[label],
+            parent / "review-reference",
+            AUDIT,
+            [
+                "--problem",
+                problem,
+                "--reference",
+                row,
+                "--controls",
+                control,
+                "--contract-sha256",
+                CONTRACT_SHA,
+                "--science-commit",
+                head,
+                "--reference-only",
+            ],
+            [problem, row, control, old_row],
+            [],
+            0 if positive else 1,
+        )
+        manifest = control_pair(ROOT, control.relative_to(ROOT), reply["controls_sha256"])
+        matched = control_pair(ROOT, old_row.relative_to(ROOT), manifest["sha256"]["reference"])
+        old = matched["terminal_compliance"]
+        terminal = reply["terminal"]
+        actual = terminal["compliance"]
+        require(
+            old == reply["R5_reference"] and 0 < old < math.inf and 0 < actual < math.inf,
+            "invalid public reference compliance",
+        )
+        drift = abs(actual - old) / old
+        expected = "PASS_INDEPENDENT_REFERENCE" if positive else "INDETERMINATE_REFERENCE_DRIFT"
+        require(
+            reply["status"] == expected
+            and reply["contract_sha256"] == CONTRACT_SHA
+            and reply["science_commit"] == head
+            and reply["case_id"] == manifest["case_id"] == matched["case_id"]
+            and manifest["paths"]["reference"] == str(old_row)
+            and reply["reference_sha256"] == producer["row_sha256"]
+            and terminal["quality_passed"] is True
+            and terminal["audit_fem"] > 0
+            and 0 <= terminal["volume_error"] <= 0.005
+            and math.isclose(reply["relative_drift"], drift, rel_tol=1e-9, abs_tol=2e-16)
+            and (drift <= 1e-9) == positive,
+            "public reference return, full solve or measured drift differs",
+        )
+        replies.append(reply)
+    admitted, refused = replies
+    require(
+        admitted["terminal"] == refused["terminal"]
+        and admitted["problem_sha256"] == refused["problem_sha256"]
+        and admitted["case_id"] == refused["case_id"]
+        and admitted["controls_sha256"] != refused["controls_sha256"]
+        and refused["R5_reference"] == admitted["R5_reference"] * 1.00001,
+        "drift counterexample does not use the same public trajectory",
+    )
+    paired_bytes(ROOT, problem.relative_to(ROOT), admitted["problem_sha256"])
+    paired_bytes(ROOT, row.relative_to(ROOT), producer["row_sha256"])
+    wrapper = control_pair(
+        ROOT, "public-repair/reference-path.exit.json", review["wrapper_exit_sha256"]
+    )
+    returned = control_pair(
+        ROOT, "public-repair/reference-path.stdout", review["wrapper_stdout_sha256"]
+    )
+    require(
+        wrapper["exit"] == os.waitstatus_to_exitcode(wrapper["wait_status"]) == 0
+        and wrapper["interruption"] is None
+        and wrapper["stdout_sha256"] == review["wrapper_stdout_sha256"]
+        and returned["status"] == "PASS_PUBLIC_REFERENCE_PATH"
+        and returned["contract_sha256"] == CONTRACT_SHA
+        and returned["science_commit"] == head
+        and returned["case_id"] == admitted["case_id"]
+        and returned["dispatched_public_children"] == 3
+        and returned["decisions"] == {"positive": admitted, "drift": refused},
+        "missing original complete public reference caller return",
+    )
+
+
 def verify_release(release_sha, entry_sha):
     contract = control_pair(ROOT, "contract.json", CONTRACT_SHA)
     release = control_pair(ROOT, "release.json", release_sha)
@@ -430,6 +582,7 @@ def verify_release(release_sha, entry_sha):
         "entry_sha256",
         "public_review_sha256",
         "custody_review_sha256",
+        "reference_review_sha256",
         "pr_checks_sha256",
         "main_checks_sha256",
     )
@@ -449,6 +602,10 @@ def verify_release(release_sha, entry_sha):
         contract,
         head,
         entry_sha,
+    )
+    verify_reference_gate(
+        control_pair(ROOT, "public-reference-signoff.json", exact["reference_review_sha256"]),
+        head,
     )
     return head
 
