@@ -1,4 +1,4 @@
-"""Exercise the A2 release gate without any scientific payload or case."""
+"""Exercise the custody release gate without any scientific payload or case."""
 
 import os
 import subprocess
@@ -98,24 +98,18 @@ def test_exact_merge_refuses_incompletely_bound_public_review(custody, monkeypat
 def test_missing_input_must_be_the_registered_history_file(custody, monkeypatch):
     checkout = custody.REPO
     oid, current = "issuer", "merge"
-    args = [
-        str(checkout / ".venv/bin/python"),
-        "-I",
-        "-B",
-        str(checkout / "scripts/p17_y_midplane_inputs.py"),
-        "preflight",
-        "--expected-proposal-sha256",
-    ]
 
     def native_return(root, name, expected):
         positive = "positive" in name
         return dict(
-            argv=[*args, "0" * 64 if "wrong-binding" in name else custody.ISSUER_PROPOSAL_SHA],
+            argv=custody.preflight_command(name.split("/")[-1].split(".")[0]),
+            cwd=str(checkout),
             exit=0 if positive else 1,
             wait_status=0 if positive else 256,
             end=2,
             start=1,
             peak_rss_bytes=1234,
+            native_wait4_rss_bytes=1234,
             interruption=None,
             stdout_sha256="stdout",
             stderr_sha256="stderr",
@@ -139,9 +133,30 @@ def test_missing_input_must_be_the_registered_history_file(custody, monkeypatch)
         source_members_read=0,
         case_dispatches=0,
         proposal_sha256=custody.ISSUER_PROPOSAL_SHA,
-        raw_exits_sha256={"positive": "x", "missing": "y", "wrong-binding": "z"},
+        weight_deliveries=0,
+        lease_state="NONE",
+        raw_exits_sha256=dict.fromkeys((*custody.NEGATIVES, "positive"), "raw"),
     )
     with pytest.raises(ValueError, match="different failure"):
         custody.verify_custody(
             review, {"issuance_commit": oid, "issuance_plan": "plan"}, current, "entry"
         )
+
+
+def test_a2_readback_alone_cannot_issue_a_custody_permission(custody):
+    with pytest.raises(ValueError, match="historical issuer capability required"):
+        custody.custody_permission(None, {"status": "PASS_B1_CUSTODY_READBACK"}, {})
+
+
+def test_all_three_control_paths_are_disjoint_from_live_issuer(custody):
+    import scientific_b1_history as history
+
+    for label in custody.NEGATIVES:
+        root = custody.CONTROL_ROOT / label
+        assert root.parent == custody.CONTROL_ROOT
+        assert not root.is_relative_to(history.HISTORY)
+        assert custody.preflight_command(label)[-2:] == ["--public-replay-control", label]
+        assert custody.expected_refusal(label) != custody.expected_refusal(
+            "wrong-digest" if label == "missing" else "missing"
+        )
+    assert custody.preflight_command("positive")[-1] == "preflight"
