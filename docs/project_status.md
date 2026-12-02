@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-01 UTC.** The fixed P/17 y-midplane custody retry closed indeterminate. Recovery of the B1 issuer checkout passed its 137 source checks. The earlier public replay checkout then failed to open its copy of the proposal. The controller dispatched 0 candidates and filed 0 independent case decisions. [A2 terminal report](validation/p17_y_midplane_custody_retry_result.md)
+
 **December 1.** The fixed P/17 y-midplane experiment closed indeterminate before its first reference. The native public pair saved 34.4092%. B1 weight custody stopped on a missing historical contract file. All three exposed quality ratios remain unmeasured. [Terminal result and closed accounts](validation/p17_y_midplane_result.md)
 
 Updated 2026-12-01 UTC. **Full v2 remains open.** Uniform remains the default and fixed P/17 is unrepaired.
