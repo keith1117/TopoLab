@@ -66,7 +66,8 @@ def test_empty_stdout_stderr_still_need_two_matching_physical_files(custody, tmp
         custody.paired_bytes(root, target.name, digest)
 
 
-def test_exact_merge_refuses_incompletely_bound_public_review(custody, monkeypatch):
+@pytest.mark.parametrize("replaced", ["public_review_sha256", "reference_review_sha256"])
+def test_exact_merge_refuses_incompletely_bound_public_review(custody, monkeypatch, replaced):
     def fake_control_pair(root, name, expected):
         if name == "contract.json":
             return dict(id=root.name, owner_approved=True, B1_version=custody.VERSION)
@@ -78,11 +79,12 @@ def test_exact_merge_refuses_incompletely_bound_public_review(custody, monkeypat
             independent_signoff_sha256="signoff",
             public_review_sha256="release-public",
             custody_review_sha256="custody",
+            reference_review_sha256="reference",
             pr_checks_sha256="pr",
             main_checks_sha256="main",
         )
         if name == "exact-merge-signoff.json":
-            gate["public_review_sha256"] = "signed-another-public-review"
+            gate[replaced] = "signed-another-public-review"
         return gate
 
     monkeypatch.setattr(custody, "control_pair", fake_control_pair)
@@ -160,3 +162,87 @@ def test_all_three_control_paths_are_disjoint_from_live_issuer(custody):
             "wrong-digest" if label == "missing" else "missing"
         )
     assert custody.preflight_command("positive")[-1] == "preflight"
+
+
+def test_reference_signoff_requires_current_contract_and_exact_commit(custody):
+    review = dict(
+        status="PASS_PUBLIC_REFERENCE_PATH_INDEPENDENT",
+        actor="/root/independent_a4",
+        contract_sha256=custody.CONTRACT_SHA,
+        merged_commit="current",
+        originals=dict.fromkeys(("produce-reference", "positive", "drift")),
+    )
+    for key in ("contract_sha256", "merged_commit", "actor"):
+        with pytest.raises(ValueError, match="review missing from this merge"):
+            custody.verify_reference_gate({**review, key: "stale"}, "current")
+    with pytest.raises(ValueError, match="review missing from this merge"):
+        custody.verify_reference_gate({**review, "originals": {"positive": {}}}, "current")
+
+
+def test_reference_review_requires_a_measured_drift_refusal(custody, monkeypatch):
+    review = dict(
+        status="PASS_PUBLIC_REFERENCE_PATH_INDEPENDENT",
+        actor="/root/independent_a4",
+        contract_sha256=custody.CONTRACT_SHA,
+        merged_commit="merge",
+        originals={key: key for key in ("produce-reference", "positive", "drift")},
+        wrapper_exit_sha256="wrapper-exit",
+        wrapper_stdout_sha256="wrapper-stdout",
+    )
+    old = {"positive": 3.0, "drift": 3.0 * 1.00001}
+    terminal = dict(quality_passed=True, audit_fem=1, compliance=3.0, volume_error=0.0)
+    called = []
+    decisions = {}
+    statuses = {"positive": "PASS_INDEPENDENT_REFERENCE", "drift": "INDETERMINATE_REFERENCE_DRIFT"}
+
+    def original(label, directory, entry, args, reads, writes, code):
+        called.append((label, code))
+        if label == "produce-reference":
+            return dict(role="reference", outcome="TERMINAL_FOR_INDEPENDENT_REVIEW", row_sha256="r")
+        decisions[label] = dict(
+            status=statuses[label],
+            contract_sha256=custody.CONTRACT_SHA,
+            science_commit="merge",
+            case_id="public",
+            problem_sha256="p",
+            controls_sha256=label,
+            reference_sha256="r",
+            terminal=terminal,
+            R5_reference=old[label],
+            relative_drift=abs(3.0 - old[label]) / old[label],
+        )
+        return decisions[label]
+
+    def paired(root, path, digest):
+        if path == "public-repair/reference-path.exit.json":
+            return dict(exit=0, wait_status=0, interruption=None, stdout_sha256="wrapper-stdout")
+        if path == "public-repair/reference-path.stdout":
+            return dict(
+                status="PASS_PUBLIC_REFERENCE_PATH",
+                contract_sha256=custody.CONTRACT_SHA,
+                science_commit="merge",
+                case_id="public",
+                dispatched_public_children=3,
+                decisions=decisions,
+            )
+        label = path.parent.name
+        if path.name == "controls.json":
+            return dict(
+                case_id="public",
+                sha256={"reference": label},
+                paths={"reference": str(root / path.parent / "reference-control.json")},
+            )
+        return dict(case_id="public", terminal_compliance=old[label])
+
+    monkeypatch.setattr(custody, "public_reference_original", original)
+    monkeypatch.setattr(custody, "control_pair", paired)
+    monkeypatch.setattr(custody, "paired_bytes", lambda *args: b"public")
+    custody.verify_reference_gate(review, "merge")
+    assert called == [("produce-reference", 0), ("positive", 0), ("drift", 1)]
+    statuses["drift"] = "INDETERMINATE"
+    with pytest.raises(ValueError, match="measured drift differs"):
+        custody.verify_reference_gate(review, "merge")
+    statuses["drift"] = "INDETERMINATE_REFERENCE_DRIFT"
+    old["drift"] = old["positive"]
+    with pytest.raises(ValueError, match="measured drift differs"):
+        custody.verify_reference_gate(review, "merge")

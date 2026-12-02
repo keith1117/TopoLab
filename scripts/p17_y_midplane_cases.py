@@ -157,6 +157,17 @@ def sandbox_policy(entry, inputs, outputs):
         else [SCRIPTS / "p17_m2_scientific_independent.py"]
     )
     code = code_closure(entry, helpers)
+    if entry == AUDIT:
+        # The frozen R5 auditor imports these three software files at module load.
+        # None of their source-acquisition data views belongs to this role.
+        code.extend(
+            SCRIPTS / name
+            for name in (
+                "p17_m2_source_acquisition_independent.py",
+                "p17_m2_content_verified_independent.py",
+                "p17_m2_input_export_independent.py",
+            )
+        )
     src = REPO / "src"
     literal = [*inputs, *code, SCRIPTS, src, src / "topolab", REPO / ".venv" / "pyvenv.cfg"]
     if science:
@@ -249,15 +260,21 @@ def invoke(directory, argv, deadline, *, entry=None, reads=(), writable=(), allo
         profile = directory / "role.sb"
         custody.private_write(profile, sandbox_policy(entry, reads, [*writable, tmp]).encode())
         cmd = ["/usr/bin/sandbox-exec", "-f", str(profile), *cmd]
+    cwd = tmp if entry else REPO
+    launch = {
+        "argv": cmd,
+        "cwd": str(cwd),
+        "role_policy_sha256": digest(profile) if entry else None,
+    }
     deadline = deadline()
     start = time.monotonic()
-    write(directory / "dispatch.json", {"argv": cmd, "unix": time.time(), "start": start})
+    write(directory / "dispatch.json", {**launch, "unix": time.time(), "start": start})
     output, error = directory / "stdout.json", directory / "stderr.txt"
     group_peak, interruption = 0, None
     with output.open("xb") as stdout, error.open("xb") as stderr:
         p = subprocess.Popen(
             cmd,
-            cwd=tmp if entry else REPO,
+            cwd=cwd,
             env=env,
             stdin=subprocess.DEVNULL,
             stdout=stdout,
@@ -298,7 +315,7 @@ def invoke(directory, argv, deadline, *, entry=None, reads=(), writable=(), allo
             os.fsync(stream.fileno())
     peak = max(group_peak, usage.ru_maxrss)
     receipt = dict(
-        argv=cmd,
+        **launch,
         pid=p.pid,
         exit=p.returncode,
         wait_status=status,
@@ -332,7 +349,36 @@ def check_producer(row, emitted, code, role):
         )
 
 
-def run_case(ordinal, accounts):
+def audit_args(problem, ref, control, science_commit):
+    return [
+        AUDIT,
+        "--problem",
+        problem,
+        "--reference",
+        ref,
+        "--controls",
+        control,
+        "--contract-sha256",
+        custody.CONTRACT_SHA,
+        "--science-commit",
+        science_commit,
+    ]
+
+
+def reference_review(directory, problem, ref, control, science_commit, deadline, *, allowed=(0,)):
+    # Only the matched reference is required by this invocation of the auditor.
+    matched_ref = Path(json_read(control)["paths"]["reference"])
+    return invoke(
+        directory,
+        [*audit_args(problem, ref, control, science_commit), "--reference-only"],
+        deadline,
+        entry=AUDIT,
+        reads=[problem, ref, control, matched_ref],
+        allowed=allowed,
+    )
+
+
+def run_case(ordinal, accounts, science_commit):
     case_id, _, _ = custody.case_row(ordinal)
     directory = ROOT / f"case-{ordinal}"
     directory.mkdir(mode=0o700)
@@ -362,18 +408,13 @@ def run_case(ordinal, accounts):
     control = directory / "controls.json"
     ref_review_dir = directory / "review-reference"
     ref_receipt = ref_review_dir / "stdout.json"
-    common = [AUDIT, "--problem", problem, "--reference", ref, "--controls", control]
     with accounts.activity("independent", f"{ordinal}-reference", row=True) as deadline:
         r5_files = expose_controls(directory, ordinal)
-        _, bound = invoke(
-            ref_review_dir,
-            [*common, "--reference-only"],
-            deadline,
-            entry=AUDIT,
-            reads=[problem, ref, control, *r5_files],
-        )
+        _, bound = reference_review(ref_review_dir, problem, ref, control, science_commit, deadline)
         require(
             bound["status"] == "PASS_INDEPENDENT_REFERENCE"
+            and bound["science_commit"] == science_commit
+            and bound["contract_sha256"] == custody.CONTRACT_SHA
             and bound["case_id"] == case_id
             and bound["reference_sha256"] == digest(ref)
             and bound["controls_sha256"] == digest(control)
@@ -407,7 +448,7 @@ def run_case(ordinal, accounts):
         code, reply = invoke(
             final,
             [
-                *common,
+                *audit_args(problem, ref, control, science_commit),
                 "--candidate",
                 cand,
                 "--reference-receipt",
@@ -420,6 +461,8 @@ def run_case(ordinal, accounts):
         )
         require(
             reply["case_id"] == case_id
+            and reply["science_commit"] == science_commit
+            and reply["contract_sha256"] == custody.CONTRACT_SHA
             and reply["problem_sha256"] == digest(problem)
             and reply["candidate_sha256"] == digest(cand)
             and reply["controls_sha256"] == digest(control)
@@ -514,7 +557,7 @@ def run(release_sha, entry_sha):
                     == digest(ROOT / f"case-{ordinal - 1}/review-candidate/stdout.json"),
                     "previous case has no bound original independent pass",
                 )
-            decision = run_case(ordinal, accounts)
+            decision = run_case(ordinal, accounts, result["commit"])
             result["cases"].append(decision)
             if decision["status"] != "PASS_INDEPENDENT_CASE":
                 result["status"] = decision["status"]
