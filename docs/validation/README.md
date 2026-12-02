@@ -1,5 +1,7 @@
 # Validation evidence index
 
+- [Fixed P/17 y-midplane historical replay chain and exposed-case result](p17_y_midplane_replay_chain_result.md)
+
 - [Fixed P/17 y-midplane custody retry and exposed-case result](p17_y_midplane_custody_retry_result.md)
 
 - [Fixed P/17 y-midplane terminal result](p17_y_midplane_result.md)

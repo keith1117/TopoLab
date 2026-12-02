@@ -1,5 +1,7 @@
 # TopoLab v2 Development Roadmap
 
+The complete P/17 custody replay passed and its single reader lease was released. The first uniform reference completed. Its independent reviewer stopped on a denied software read before candidate dispatch, leaving the three-case quality result indeterminate. The v2 same-quality end-to-end speed gate remains open. [A3 result](../validation/p17_y_midplane_replay_chain_result.md)
+
 The fixed P/17 y-midplane custody retry closed indeterminate. Recovery of the B1 issuer checkout passed its 137 source checks. The earlier public replay checkout then failed to open its copy of the proposal. The controller dispatched 0 candidates and filed 0 independent case decisions. The v2 same-quality end-to-end speed gate remains open. [A2 result](../validation/p17_y_midplane_custody_retry_result.md)
 
 **The fixed P/17 y-midplane quality experiment closed indeterminate.** Its single public pair passed the equivalence and 30% timing gate. The B1 historical-checkout dependency stopped custody before the first exposed case. Full v2 still requires reproducible same-quality end-to-end acceleration. [Terminal result](../validation/p17_y_midplane_result.md)

@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-02 UTC — Fixed P/17 y-midplane custody retry closed
+
+The complete P/17 custody replay passed and its single reader lease was released. The first uniform reference completed. Its independent reviewer stopped on a denied software read before candidate dispatch, leaving the three-case quality result indeterminate. [A3 evidence and accounts](validation/p17_y_midplane_replay_chain_result.md)
+
 ## 2026-12-01 UTC — Fixed P/17 y-midplane custody retry closed
 
 The fixed P/17 y-midplane custody retry closed indeterminate. Recovery of the B1 issuer checkout passed its 137 source checks. The earlier public replay checkout then failed to open its copy of the proposal. The controller dispatched 0 candidates and filed 0 independent case decisions. [A2 evidence and accounts](validation/p17_y_midplane_custody_retry_result.md)
