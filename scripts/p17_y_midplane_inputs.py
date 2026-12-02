@@ -14,11 +14,19 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "scripts"), str(REPO / "src")]
 DATA = Path("/Users/keith1117/Documents/TopoLab-data")
-ROOT = DATA / "p17-y-midplane-20261201-a2"
-VAULT = Path("/private/tmp/topolab-p17-y-midplane-20261201-a2-private")
+ROOT = DATA / "p17-y-midplane-20261202-a3"
+VAULT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a3-private")
+CONTROL_ROOT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a3-controls")
+NEGATIVES = ("missing", "wrong-digest", "wrong-commit")
+READER = "three-case-weight-custodian"
+B1_MEMBER_ROLES = {
+    "scientific-producer": True,
+    "scientific-auditor": True,
+    "reference-compatibility": False,
+}
 R5 = DATA / "native-bc-entry-20261127-r5"
 R5_RUN = Path("runs/topolab-native-bc-run-20261127-r5")
-CONTRACT_SHA = "0ffd7e1ff988ceea689f63210e7512a20bc797c5d21e17c09292a7b192069c0f"
+CONTRACT_SHA = "5bd7a46a9b740a78e175f593f23820d46e230d592d053cc1e1211da57e0396ae"
 R5_CONTRACT_SHA = "dc658f4ef38d9af93b6dd0bc80f7eb29986c5e3a967fa0851cd09156e88c2b6d"
 VERSION = "94e1ccdd7629cfbb697797da4235351c1fdefbcde8c40085dd0876ab3b6b23a7"
 MEMBER = "checkpoints/P-17.safetensors"
@@ -190,17 +198,35 @@ def verify_public(review, contract, head):
         ),
         "public applicability review missing from this merge",
     )
-    if review["mode"] == "REUSE_A1":
-        public_root = ROOT.with_name(contract["previous_id"])
-        require(
-            review["controller_return_sha256"] == contract["previous_public_return_sha256"]
-            and review["public_signoff_sha256"] == contract["previous_public_signoff_sha256"]
-            and review["independent_stdout_sha256"] == contract["previous_public_audit_sha256"],
-            "earlier public originals differ from the registered evidence",
-        )
-    else:
-        require(review["mode"] == "NEW_PAIR", "invalid public evidence source")
-        public_root = ROOT
+    require(
+        review["previous_applicability_sha256"] == contract["previous_applicability_sha256"],
+        "previous public applicability hash differs",
+    )
+    previous = control_pair(
+        ROOT.with_name(contract["previous_id"]),
+        "public-applicability.json",
+        contract["previous_applicability_sha256"],
+    )
+    require(
+        review["mode"] == previous["mode"] == "REUSE_A1"
+        and review["repeated_pairs"] == previous["repeated_pairs"] == 0
+        and review["controller_return_sha256"] == contract["previous_public_return_sha256"]
+        and review["public_signoff_sha256"] == contract["previous_public_signoff_sha256"]
+        and review["independent_stdout_sha256"] == contract["previous_public_audit_sha256"]
+        and all(
+            review[field] == previous[field]
+            for field in (
+                "freeze_sha256",
+                "controller_return_sha256",
+                "public_signoff_sha256",
+                "independent_stdout_sha256",
+                "public_stdout_sha256",
+                "fraction_saved",
+            )
+        ),
+        "timing differs from the two archived applicability decisions",
+    )
+    public_root = ROOT.with_name(contract["previous_public_id"])
     bound = control_pair(public_root, "public-signoff.json", review["public_signoff_sha256"])
     source = control_pair(public_root, "contract.json", bound["input_contract_sha256"])
     freeze = control_pair(public_root, "public-freeze.json", review["freeze_sha256"])
@@ -239,10 +265,32 @@ def verify_public(review, contract, head):
     )
 
 
-def verify_custody(review, contract, head, entry_sha):
-    import scientific_b1_history as history
+def preflight_command(label):
+    require(label in (*NEGATIVES, "positive"), "unknown custody preflight")
+    command = [
+        str(REPO / ".venv/bin/python"),
+        "-I",
+        "-B",
+        str(REPO / "scripts/p17_y_midplane_inputs.py"),
+        "preflight",
+    ]
+    if label in NEGATIVES:
+        command.extend(("--public-replay-control", label))
+    return command
 
-    proposal = history.HISTORY / ISSUER_PROPOSAL
+
+def expected_refusal(label):
+    checkout = CONTROL_ROOT / label
+    if label == "missing":
+        path = checkout / ISSUER_PROPOSAL
+        return f"FileNotFoundError: [Errno 2] No such file or directory: '{path}'"
+    if label == "wrong-digest":
+        return f"ValueError: historical source digest differs: {ISSUER_PROPOSAL}"
+    require(label == "wrong-commit", "unregistered control")
+    return f"ValueError: historical checkout commit differs: {checkout}"
+
+
+def verify_custody(review, contract, head, entry_sha):
     require(
         review["status"] == "PASS_CUSTODY_PREFLIGHT"
         and review["contract_sha256"] == CONTRACT_SHA
@@ -251,69 +299,81 @@ def verify_custody(review, contract, head, entry_sha):
         and review["issuer_commit"] == contract["issuance_commit"]
         and review["plan_sha256"] == contract["issuance_plan"]
         and review["version_id"] == VERSION
-        and review["source_members_read"] == review["case_dispatches"] == 0,
-        "custody readback review missing from this merge",
+        and review["source_members_read"]
+        == review["case_dispatches"]
+        == review["weight_deliveries"]
+        == 0
+        and review["lease_state"] == "NONE"
+        and set(review["raw_exits_sha256"]) == {*NEGATIVES, "positive"},
+        "complete custody admission review missing from this merge",
     )
-    for label in ("missing", "wrong-binding", "positive"):
+    for label in (*NEGATIVES, "positive"):
         prefix = "custody-preflight/" + label
         raw = control_pair(ROOT, prefix + ".exit.json", review["raw_exits_sha256"][label])
         stdout = paired_bytes(ROOT, prefix + ".stdout", raw["stdout_sha256"])
         stderr = paired_bytes(ROOT, prefix + ".stderr", raw["stderr_sha256"])
-        expected_arg = "0" * 64 if label == "wrong-binding" else ISSUER_PROPOSAL_SHA
-        command = [
-            str(REPO / ".venv/bin/python"),
-            "-I",
-            "-B",
-            str(REPO / "scripts/p17_y_midplane_inputs.py"),
-            "preflight",
-            "--expected-proposal-sha256",
-            expected_arg,
-        ]
         require(
-            raw["argv"] == command
+            raw["argv"] == preflight_command(label)
+            and raw["cwd"] == str(REPO)
             and raw["exit"] == (0 if label == "positive" else 1)
             and os.waitstatus_to_exitcode(raw["wait_status"]) == raw["exit"]
             and raw["interruption"] is None
             and raw["end"] >= raw["start"]
-            and 0 < raw["peak_rss_bytes"] <= 2**32,
+            and 0 < raw["native_wait4_rss_bytes"] <= raw["peak_rss_bytes"] <= 2**32,
             "incomplete original custody preflight return",
         )
-        if label == "positive":
-            packet = json.loads(stdout)
-            blob = base64.b64decode(packet["proposal_base64"], validate=True)
-            git = ["git", "--no-replace-objects"]
-            spec = contract["issuance_commit"] + ":" + ISSUER_PROPOSAL
-            oid = subprocess.check_output(
-                [*git, "rev-parse", "--verify", spec], cwd=REPO, text=True
-            ).strip()
-            expected = subprocess.check_output([*git, "cat-file", "blob", oid], cwd=REPO)
+        if label != "positive":
             require(
-                packet["status"] == "PASS_B1_CUSTODY_READBACK"
-                and packet["contract_sha256"] == CONTRACT_SHA
-                and packet["science_commit"] == head
-                and packet["issuer_commit"] == contract["issuance_commit"]
-                and packet["plan_sha256"] == contract["issuance_plan"]
-                and packet["version_id"] == VERSION
-                and packet["proposal_path"] == str(proposal)
-                and packet["proposal_blob_oid"] == oid
-                and packet["physical"] == physical(proposal.lstat())
-                and packet["proposal_sha256"] == sha(blob) == review["proposal_sha256"]
-                and sha(blob) == ISSUER_PROPOSAL_SHA
-                and packet["certificate_original_sha256"] == history.CERT_ACTUAL
-                and packet["proposal_bytes"] == len(blob)
-                and blob == expected,
-                "custody preflight did not return the signed historical proposal",
-            )
-        else:
-            reason = (
-                f"FileNotFoundError: [Errno 2] No such file or directory: '{proposal}'"
-                if label == "missing"
-                else "ValueError: B1 proposal bytes, sealed plan or expected digest differ"
-            )
-            require(
-                not stdout and stderr.decode().splitlines()[-1:] == [reason],
+                not stdout and stderr.decode().splitlines()[-1:] == [expected_refusal(label)],
                 "custody negative returned a different failure",
             )
+            continue
+        require(not stderr and sha(stdout) == review["admission_sha256"], "unbound admission bytes")
+        verify_admission_packet(stdout, contract, head, entry_sha)
+
+
+def verify_admission_packet(stdout, contract, head, entry_sha):
+    import scientific_b1_history as history
+
+    packet = json.loads(stdout)
+    scope = packet["permission"]
+    sources = packet["replay_sources"]
+    proposal = history.HISTORY / ISSUER_PROPOSAL
+    git = ["git", "--no-replace-objects"]
+    spec = contract["issuance_commit"] + ":" + ISSUER_PROPOSAL
+    oid = subprocess.check_output(
+        [*git, "rev-parse", "--verify", spec], cwd=REPO, text=True
+    ).strip()
+    issued = subprocess.check_output([*git, "cat-file", "blob", oid], cwd=REPO)
+    blob = base64.b64decode(packet["proposal_base64"], validate=True)
+    require(
+        packet["status"] == "PASS_P17_CUSTODY_ADMISSION"
+        and packet["contract_sha256"] == CONTRACT_SHA
+        and packet["science_commit"] == head
+        and packet["science_entry_sha256"] == entry_sha
+        and packet["issuer_commit"] == contract["issuance_commit"]
+        and packet["plan_sha256"] == contract["issuance_plan"]
+        and packet["version_id"] == packet["manifest_sha256"] == VERSION
+        and packet["proposal_path"] == str(proposal)
+        and packet["physical"] == physical(proposal.lstat())
+        and packet["proposal_sha256"] == sha(blob) == ISSUER_PROPOSAL_SHA
+        and packet["proposal_bytes"] == len(blob)
+        and packet["proposal_blob_oid"] == oid
+        and blob == issued
+        and packet["certificate_original_sha256"] == history.CERT_ACTUAL
+        and packet["runtime"] == {"cwd": str(REPO), "python": str(REPO / ".venv/bin/python")}
+        and sources["issuer"]["commit"] == contract["issuance_commit"]
+        and sources["staged"]["commit"] == contract["replay_commit"]
+        and scope["reader"] == READER
+        and scope["role"] == "scientific-producer"
+        and scope["view"] == [contract["member"]] == [MEMBER]
+        and scope["member"]["path"] == MEMBER
+        and scope["member"]["type"] == "checkpoint"
+        and scope["member"]["sha256"] == contract["member_sha256"] == P17_SHA
+        and scope["role_membership"] == B1_MEMBER_ROLES
+        and packet["source_members_read"] == packet["case_dispatches"] == 0,
+        "custody admission does not bind the complete historical and scientific authorization",
+    )
 
 
 def verify_release(release_sha, entry_sha):
@@ -443,57 +503,32 @@ def read_issuer_proposal(checkout, commit, plan, expected):
     )
 
 
-def checked_custody_issuer(expected):
-    """Shared preflight/stage boundary. No scientific member or lease is opened here."""
+def custody_permission(issuer, certificate, contract):
+    """Authorize just the registered weight and observe its identity without opening it."""
     import scientific_b1_history as history
 
-    require(Path.cwd() == REPO, "custodian must start in the scientific checkout")
-    plan_raw = history.sealed_controls()["native/plan.json"]
-    require(sha(plan_raw) == history.PLAN, "sealed B1 plan differs")
-    proof = read_issuer_proposal(history.HISTORY, history.COMMIT, json.loads(plan_raw), expected)
-    certificate = history.verify_certificate(history.PLAN, VERSION)
-    proof.update(
-        status="PASS_B1_CUSTODY_READBACK",
-        contract_sha256=CONTRACT_SHA,
-        science_commit=subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=REPO, text=True
-        ).strip(),
-        plan_sha256=history.PLAN,
-        version_id=VERSION,
-        certificate_original_sha256=history.CERT_ACTUAL,
-    )
-    return proof, certificate
-
-
-def stage_weight(release_sha, entry_sha):
-    """One trusted input custodian invocation, inside the scientific production clock."""
-    import p17_m2_input_export as export
-    import scientific_b1_history as history
-
-    commit = verify_release(release_sha, entry_sha)
-    held_name = "weight-read-lease.json"
-    require(not (ROOT / held_name).exists() and not VAULT.exists(), "weight slot already used")
-    proof, certificate = checked_custody_issuer(ISSUER_PROPOSAL_SHA)
-    proof_sha = sha((json.dumps(proof, allow_nan=False, sort_keys=True) + "\n").encode("ascii"))
     require(
-        control_pair(ROOT, "custody-preflight/positive.stdout", proof_sha) == proof,
-        "live B1 custody readback differs from independent admission",
+        issuer is not None and type(certificate) is issuer.CheckedAcquisitionInput,
+        "historical issuer capability required",
     )
-    issuer = history.historical_issuer(certificate)
     binding = certificate._binding
     require(
-        issuer is not None
-        and type(certificate) is issuer.CheckedAcquisitionInput
-        and binding["plan_sha256"] == history.PLAN
-        and binding["version_id"] == VERSION
+        binding["plan_sha256"] == contract["issuance_plan"] == history.PLAN
+        and binding["version_id"] == contract["B1_version"] == VERSION
         and history.digest(history.canonical(binding["manifest"])) == VERSION
         and binding["scope"] == issuer.FORMAL_SCOPE
         and binding["formal_authority"] is True
         and binding["source_input_accepted"] is True
         and binding["B_C_admission"] is False
-        and binding["role_views"] == binding["manifest"]["role_views"]
-        and MEMBER in binding["role_views"]["scientific-producer"],
-        "sealed B1 issuer, scope or single-member provenance missing",
+        and binding["role_views"] == binding["manifest"]["role_views"],
+        "restricted B1 manifest or formal authorization differs",
+    )
+    access = {role: MEMBER in view for role, view in binding["role_views"].items()}
+    require(
+        access == B1_MEMBER_ROLES
+        and contract["member"] == MEMBER
+        and contract["member_sha256"] == P17_SHA,
+        "registered singleton role permission differs",
     )
     content_root = Path(binding["root"])
     require(
@@ -501,33 +536,123 @@ def stage_weight(release_sha, entry_sha):
         and content_root.resolve(strict=True) == content_root,
         "B1 root differs",
     )
-    physical_root = issuer.native._checked_root(content_root, root_guard=lambda path: path)
-    require(physical_root == binding["root_identity"], "B1 root physical identity changed")
+    root_id = issuer.native._checked_root(content_root, root_guard=lambda path: path)
+    require(root_id == binding["root_identity"], "B1 root physical identity changed")
     members = [r for r in binding["manifest"]["members"] if r["path"] == MEMBER]
     identities = [r for r in binding["local_identity_rows"] if r["path"] == MEMBER]
-    require(
-        len(members) == len(identities) == 1
-        and members[0]["type"] == "checkpoint"
-        and members[0]["sha256"] == P17_SHA,
-        "registered P/17 checkpoint differs",
-    )
+    require(len(members) == len(identities) == 1, "unique certified P/17 member required")
     item, identity = members[0], identities[0]
+    path = content_root / MEMBER
+    info = path.lstat()
+    require(
+        path.resolve(strict=True) == path
+        and stat.S_ISREG(info.st_mode)
+        and stat.S_IMODE(info.st_mode) == 0o600
+        and info.st_uid == os.geteuid()
+        and info.st_nlink == 1
+        and item["type"] == "checkpoint"
+        and item["sha256"] == identity["sha256"] == P17_SHA
+        and item["byte_size"] == identity["byte_size"] == info.st_size
+        and all(physical(info) == identity[k] for k in ("declared", "before", "after", "closing")),
+        "certified P/17 member identity differs",
+    )
+    return {
+        "scope": binding["scope"],
+        "reader": READER,
+        "role": "scientific-producer",
+        "role_membership": access,
+        "role_views_sha256": history.digest(history.canonical(binding["role_views"])),
+        "view": [MEMBER],
+        "source": str(content_root),
+        "root_identity": root_id,
+        "member": item,
+        "identity": identity,
+    }
+
+
+def checked_custody_issuer(public_control=None):
+    """The live admission and leased stage use the same complete authority chain."""
+    import p17_y_midplane_replay_chain as replay
+    import scientific_b1_history as history
+
+    require(
+        Path.cwd() == REPO
+        and sys.executable == str(REPO / ".venv/bin/python")
+        and sys.flags.isolated
+        and sys.flags.dont_write_bytecode,
+        "custodian must start in the registered isolated scientific environment",
+    )
+    contract = control_pair(ROOT, "contract.json", CONTRACT_SHA)
+    require(
+        contract["id"] == ROOT.name
+        and contract["owner_approved"] is True
+        and contract["issuance_commit"] == history.COMMIT
+        and contract["issuance_plan"] == history.PLAN,
+        "current contract does not bind the historical issuer",
+    )
+    plan_raw = history.sealed_controls()["native/plan.json"]
+    require(sha(plan_raw) == history.PLAN, "sealed B1 plan differs")
+    plan = json.loads(plan_raw)
+    if public_control is not None:
+        require(public_control in NEGATIVES, "unregistered public replay control")
+    checkout = CONTROL_ROOT / public_control if public_control is not None else None
+    sources = replay.verify_historical_sources(plan, staged_checkout=checkout)
+    require(
+        public_control is None,
+        "isolated public replay input unexpectedly passed its registered counterexample",
+    )
+    proof = read_issuer_proposal(history.HISTORY, history.COMMIT, plan, ISSUER_PROPOSAL_SHA)
+    certificate = history.verify_certificate(history.PLAN, VERSION)
+    issuer = history.historical_issuer(certificate)
+    permission = custody_permission(issuer, certificate, contract)
+    proof.update(
+        status="PASS_P17_CUSTODY_ADMISSION",
+        contract_sha256=CONTRACT_SHA,
+        science_commit=subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=REPO, text=True
+        ).strip(),
+        science_entry_sha256=sha((REPO / "scripts/p17_y_midplane_science.py").read_bytes()),
+        runtime={"cwd": str(Path.cwd()), "python": sys.executable},
+        plan_sha256=history.PLAN,
+        version_id=VERSION,
+        manifest_sha256=VERSION,
+        certificate_original_sha256=history.CERT_ACTUAL,
+        permission=permission,
+        replay_sources=sources,
+        source_members_read=0,
+        case_dispatches=0,
+    )
+    return proof, issuer
+
+
+def stage_weight(release_sha, entry_sha):
+    """One trusted input custodian invocation, inside the scientific production clock."""
+    import p17_m2_input_export as export
+
+    commit = verify_release(release_sha, entry_sha)
+    held_name = "weight-read-lease.json"
+    require(not (ROOT / held_name).exists() and not VAULT.exists(), "weight slot already used")
+    proof, issuer = checked_custody_issuer()
+    proof_sha = sha((json.dumps(proof, allow_nan=False, sort_keys=True) + "\n").encode("ascii"))
+    require(
+        control_pair(ROOT, "custody-preflight/positive.stdout", proof_sha) == proof,
+        "live complete custody admission differs from independent original",
+    )
+    access = proof["permission"]
+    content_root = Path(access["source"])
+    item, identity = access["member"], access["identity"]
     lease_sha = record_event(
         held_name,
         {
+            **access,
             "state": "HELD",
             "contract_sha256": CONTRACT_SHA,
             "version": VERSION,
-            "plan": history.PLAN,
+            "plan": proof["plan_sha256"],
             "release_sha256": release_sha,
             "merged_commit": commit,
             "entry_sha256": entry_sha,
-            "view": [MEMBER],
-            "source": str(content_root),
-            "root_identity": physical_root,
-            "member": item,
-            "identity": identity,
-            "reader": "three-case-weight-custodian",
+            "admission_sha256": proof_sha,
         },
     )
 
@@ -552,7 +677,7 @@ def stage_weight(release_sha, entry_sha):
     require(
         reader.source_observations == [identity]
         and issuer.native._checked_root(content_root, root_guard=lambda path: path)
-        == physical_root,
+        == access["root_identity"],
         "custody changed during weight read",
     )
     content_policy = REPO / "docs/planning/p17_m2_input_export_preparation_proposal.json"
@@ -578,7 +703,13 @@ def acknowledge_weight(release_sha, entry_sha, lease_sha):
         and lease["entry_sha256"] == entry_sha
         and lease["release_sha256"] == release_sha
         and lease["version"] == VERSION
-        and lease["view"] == [MEMBER],
+        and lease["view"] == [MEMBER]
+        and lease["reader"] == READER
+        and lease["role"] == "scientific-producer"
+        and control_pair(ROOT, "custody-preflight/positive.stdout", lease["admission_sha256"])[
+            "permission"
+        ]["identity"]
+        == lease["identity"],
         "wrong receiver lease",
     )
     path = VAULT / "P-17.safetensors"
@@ -605,6 +736,7 @@ def acknowledge_weight(release_sha, entry_sha, lease_sha):
         "state": "RELEASED",
         "lease_sha256": lease_sha,
         "contract_sha256": CONTRACT_SHA,
+        "admission_sha256": lease["admission_sha256"],
         "recipient_verified_sha256": P17_SHA,
         "recipient_physical": physical(info),
     }
@@ -615,7 +747,7 @@ def main():
     arg = argparse.ArgumentParser(description=__doc__)
     subs = arg.add_subparsers(required=True, dest="action")
     preflight = subs.add_parser("preflight")
-    preflight.add_argument("--expected-proposal-sha256", required=True)
+    preflight.add_argument("--public-replay-control", choices=NEGATIVES)
     for name in ("stage", "ack"):
         cmd = subs.add_parser(name)
         cmd.add_argument("--release-sha256", required=True)
@@ -626,7 +758,7 @@ def main():
         subs.add_parser(name).add_argument("--ordinal", type=int, choices=(1, 2, 3), required=True)
     opts = arg.parse_args()
     if opts.action == "preflight":
-        result, _ = checked_custody_issuer(opts.expected_proposal_sha256)
+        result, _ = checked_custody_issuer(opts.public_replay_control)
     elif opts.action == "stage":
         result = stage_weight(opts.release_sha256, opts.entry_sha256)
     elif opts.action == "ack":

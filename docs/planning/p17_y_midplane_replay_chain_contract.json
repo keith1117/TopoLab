@@ -1,0 +1,53 @@
+{
+  "B1_version": "94e1ccdd7629cfbb697797da4235351c1fdefbcde8c40085dd0876ab3b6b23a7",
+  "admission": "Same live interpreter, command, cwd, custody entry and registered paths; complete raw successful exit and final admission receipt for actual A3 contract, science commit, issued B1 plan, restricted version, sole P/17 checkpoint and role. Isolated inner missing, wrong digest and wrong commit refuse before any delivery or dispatch. Four successful jobs on PR and exact merged main. Preserve originals, signed review and true delivery/lease state.",
+  "approved_by_owner": true,
+  "budget_seconds": {
+    "independent": 240,
+    "production": 600,
+    "public": 240,
+    "shared_FULL": 120
+  },
+  "case_access": "one certified P/17 checkpoint, only these three existing case definitions and registered R5 controls with isolated roles; no new samples and no B/C",
+  "case_gate": "One controller attempt, reference first; allow candidate only after independent reference drift check of 1e-9 relative; original convergence, volume absolute <=0.005 and full terminal re-solve. First verified ratio >1.001 or fallback rejects, before later cases. Unverifiable issuer, drift, access/resources, budget exhaustion or absent original stops indeterminate. Three passes retain only exposed case quality hypothesis.",
+  "clock": "No pooling or carryover. Book full measured native/verification wall and 10 s per validation dispatch. Shared control and duplicate filing FULL 120. Science only after independent exact-merge final successful custody admission. Reserve 50 s of public budget for full exact-merge positive and independent verification; reserve shared filing time and personnel as specified.",
+  "fees": "Public validation: complete bounded native/verification wall plus 10 per dispatch. Scientific production and numerical review: actual accounted wall plus 10 per native command and 1 per reference or candidate row, as in the signed case controller. Shared FULL 120 flat. No transfers or carryover.",
+  "host": "native Apple M2 arm64; five single-thread environment variables from registered protocol; resource maximum per role 4294967296 bytes",
+  "id": "p17-y-midplane-20261202-a3",
+  "issuance_commit": "d30c33b198099c09ee9c1fb7bbc14f43f8cf1676",
+  "issuance_plan": "d26d69bb62ff1488e12a52f2872f07ce00eac92eb4bd30413b53925411d4f739",
+  "known_FULL_start": 467190.6945661255,
+  "labor_person_seconds": {
+    "engineering": 50400,
+    "independent": 21600
+  },
+  "member": "checkpoints/P-17.safetensors",
+  "member_sha256": "4473bedccc8cdacb5e9a4c61ff071125bf006f81fe6ba9b715d8926d7e0cef4e",
+  "old_balances_carried": 0,
+  "original_case_protocol": "docs/planning/p17_y_midplane_public_protocol.json",
+  "owner_approved": true,
+  "previous_applicability_sha256": "0fd6225260ee3351c09258e96c1f59d2316eeff784582624408c315216e42d05",
+  "previous_id": "p17-y-midplane-20261201-a2",
+  "previous_ledger_sha256": "61dec96e9113d666088f32fe3c32568ea40d9ac2e9b10734f914b93d08402d0f",
+  "previous_public_audit_sha256": "3200f492ecae76f4733525f0b5b7db67987cf1037fe9af14935ac9ea176aac70",
+  "previous_public_id": "p17-y-midplane-20261201-a1",
+  "previous_public_return_sha256": "46e5841afaad7b6c41800ef3384b79162f19d9a7494245bfd18370506846f8d7",
+  "previous_public_signoff_sha256": "4da42257af730e2443974ab20c828c1891dea4dfb44953f5c5a8ed15f6a15b15",
+  "previous_repair_commit": "e578c37e7f1f537843f1d349943c5c70bec74cc1",
+  "previous_unpriced": "UNKNOWN_NOT_ZERO",
+  "protected_base": "fd94156c157448cae808fbc31ab5d2471e988f29",
+  "public_protocol_sha256": "e19635023cc2249aa8cfe5a48dea935ad1ecab516b83cc3d8e557797f9862158",
+  "public_timing": "Reuse the single A1 40+40 update pair with A2 applicability approval. No new pairing. Stop before science if numerical, fixture, runtime or scope applicability changes.",
+  "registered_utc": "2026-12-02T04:00:47.073354+00:00",
+  "replay_commit": "259766dbe6ee1598a6100e58fe2b669fd2907841",
+  "reserve_person_seconds": {
+    "engineering_publication_filing": 7200,
+    "independent_filing": 1800
+  },
+  "scientific_order": [
+    "55c1b3e6",
+    "033f380c",
+    "838e2ccc"
+  ],
+  "scope": "One historical-replay-chain repair and one conditional ordered exposed-case attempt. Inventory every required layer and all its registered dependencies in its actual checkout before recovery. Only restore missing bytes from the exact commit or authenticated sealed controls, respecting path and physical identity. Halt indeterminate on unavailable provenance/identity, any failed full replay/admission or resource, drift, evidence or account violation."
+}
