@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-02 UTC.** The independent full-domain audit rejected the fixed P/17 y-midplane candidate on `55c1b3e6`. Its first-attempt compliance ratio was 1.002155096442052, above 1.001. The controller dispatched 1 fresh uniform reference and 1 candidate. The independent reviewer accepted 1 reference and completed 1 case decision. [A4 terminal report](validation/p17_y_midplane_reference_retry_result.md)
+
 **2026-12-02 UTC.** The complete P/17 custody replay passed and its single reader lease was released. The first uniform reference completed. Its independent reviewer stopped on a denied software read before candidate dispatch, leaving the three-case quality result indeterminate. [A3 terminal report](validation/p17_y_midplane_replay_chain_result.md)
 
 **2026-12-01 UTC.** The fixed P/17 y-midplane custody retry closed indeterminate. Recovery of the B1 issuer checkout passed its 137 source checks. The earlier public replay checkout then failed to open its copy of the proposal. The controller dispatched 0 candidates and filed 0 independent case decisions. [A2 terminal report](validation/p17_y_midplane_custody_retry_result.md)

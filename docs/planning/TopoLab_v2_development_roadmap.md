@@ -1,5 +1,7 @@
 # TopoLab v2 Development Roadmap
 
+The independent full-domain audit rejected the fixed P/17 y-midplane candidate on `55c1b3e6`. Its first-attempt compliance ratio was 1.002155096442052, above 1.001. The controller dispatched 1 fresh uniform reference and 1 candidate. The independent reviewer accepted 1 reference and completed 1 case decision. The v2 same-quality end-to-end speed gate remains open. [A4 result](../validation/p17_y_midplane_reference_retry_result.md)
+
 The complete P/17 custody replay passed and its single reader lease was released. The first uniform reference completed. Its independent reviewer stopped on a denied software read before candidate dispatch, leaving the three-case quality result indeterminate. The v2 same-quality end-to-end speed gate remains open. [A3 result](../validation/p17_y_midplane_replay_chain_result.md)
 
 The fixed P/17 y-midplane custody retry closed indeterminate. Recovery of the B1 issuer checkout passed its 137 source checks. The earlier public replay checkout then failed to open its copy of the proposal. The controller dispatched 0 candidates and filed 0 independent case decisions. The v2 same-quality end-to-end speed gate remains open. [A2 result](../validation/p17_y_midplane_custody_retry_result.md)
