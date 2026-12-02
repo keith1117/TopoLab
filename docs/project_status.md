@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-02 UTC.** The complete P/17 custody replay passed and its single reader lease was released. The first uniform reference completed. Its independent reviewer stopped on a denied software read before candidate dispatch, leaving the three-case quality result indeterminate. [A3 terminal report](validation/p17_y_midplane_replay_chain_result.md)
+
 **2026-12-01 UTC.** The fixed P/17 y-midplane custody retry closed indeterminate. Recovery of the B1 issuer checkout passed its 137 source checks. The earlier public replay checkout then failed to open its copy of the proposal. The controller dispatched 0 candidates and filed 0 independent case decisions. [A2 terminal report](validation/p17_y_midplane_custody_retry_result.md)
 
 **December 1.** The fixed P/17 y-midplane experiment closed indeterminate before its first reference. The native public pair saved 34.4092%. B1 weight custody stopped on a missing historical contract file. All three exposed quality ratios remain unmeasured. [Terminal result and closed accounts](validation/p17_y_midplane_result.md)
