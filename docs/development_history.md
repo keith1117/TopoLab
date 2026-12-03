@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-03 UTC — P/17 full-panel public process stop
+
+The registered complete comparison stopped during the public stderr-overrun control. Seven positive synthetic rows received independent review. E1 billed 113.826 seconds and opened zero scientific leases. The candidate software and original returns are sealed in both evidence roots. [E1 terminal result](validation/p17_y_midplane_exposed18_public_stop.md)
+
 ## 2026-12-03 UTC — Fixed P/17 exposed-case engineering tolerance
 
 The fixed P/17 y-midplane candidate passed the amended A5 quality gate on all three exposed cases. Both fresh mirror cases met the original target. The historical first case used the engineering band. [A5 evidence and accounts](validation/p17_y_midplane_band_result.md)
