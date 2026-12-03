@@ -1,5 +1,7 @@
 # Validation evidence index
 
+- [Fixed P/17 y-midplane exposed-case engineering tolerance](p17_y_midplane_band_result.md)
+
 - [Fixed P/17 y-midplane reference-audit retry and exposed-case result](p17_y_midplane_reference_retry_result.md)
 
 - [Fixed P/17 y-midplane historical replay chain and exposed-case result](p17_y_midplane_replay_chain_result.md)
