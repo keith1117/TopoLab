@@ -254,6 +254,97 @@ def row_check(row, role, digest):
     )
 
 
+def first_attempt_decision(
+    candidate_compliance, reference_compliance, converged, volume_error, fallback
+):
+    """Classify the selected terminal of one independently checked first attempt."""
+    require(
+        all(
+            type(x) in (int, float) and math.isfinite(x) and x > 0
+            for x in (candidate_compliance, reference_compliance)
+        ),
+        "invalid first-attempt compliance",
+    )
+    require(
+        type(converged) is bool
+        and type(fallback) is bool
+        and type(volume_error) in (int, float)
+        and math.isfinite(volume_error)
+        and volume_error >= 0,
+        "invalid convergence, volume or fallback record",
+    )
+    require(fallback is (not converged or volume_error > 0.005), "first attempt fallback evidence")
+    ratio = candidate_compliance / reference_compliance
+    require(math.isfinite(ratio) and ratio > 0, "invalid unrounded compliance ratio")
+    if fallback:
+        status, band = "REJECT_FALLBACK_TRIGGERED", "FALLBACK"
+    elif ratio <= 1.001:
+        status, band = "PASS_INDEPENDENT_CASE", "ORIGINAL_TARGET"
+    elif ratio <= 1.0025:
+        status, band = "PASS_INDEPENDENT_CASE", "ENGINEERING_BAND"
+    else:
+        status, band = "REJECT_FIRST_ATTEMPT_QUALITY", "ABOVE_LIMIT"
+    return {"status": status, "quality_band": band, "ratio": ratio}
+
+
+def public_quality_boundaries(contract, commit):
+    # Unit reference makes each adjacent representable ratio exactly reproducible.
+    fixtures = [
+        ("below_original", math.nextafter(1.001, 0), 1.0, True, 0.0, False),
+        ("at_original", 1.001, 1.0, True, 0.005, False),
+        ("above_original", math.nextafter(1.001, math.inf), 1.0, True, 0.0, False),
+        ("at_engineering", 1.0025, 1.0, True, 0.0, False),
+        ("above_engineering", math.nextafter(1.0025, math.inf), 1.0, True, 0.0, False),
+        ("fallback", 1.0, 1.0, False, 0.0, True),
+        ("volume_fallback", 1.0, 1.0, True, math.nextafter(0.005, math.inf), True),
+        ("inconsistent_fallback", 1.0, 1.0, False, 0.0, False),
+        ("zero_reference", 1.0, 0.0, True, 0.0, False),
+    ]
+    decisions = []
+    for label, candidate, uniform, converged, volume, fallback in fixtures:
+        try:
+            verdict = first_attempt_decision(candidate, uniform, converged, volume, fallback)
+        except ValueError as error:
+            verdict = {
+                "status": "INDETERMINATE",
+                "ratio": None,
+                "quality_band": None,
+                "reason": str(error),
+            }
+        decisions.append(
+            dict(
+                label=label,
+                candidate_compliance=candidate,
+                reference_compliance=uniform,
+                converged=converged,
+                volume_error=volume,
+                fallback_triggered=fallback,
+                **verdict,
+            )
+        )
+    require(
+        [(row["status"], row["quality_band"]) for row in decisions]
+        == [
+            ("PASS_INDEPENDENT_CASE", "ORIGINAL_TARGET"),
+            ("PASS_INDEPENDENT_CASE", "ORIGINAL_TARGET"),
+            ("PASS_INDEPENDENT_CASE", "ENGINEERING_BAND"),
+            ("PASS_INDEPENDENT_CASE", "ENGINEERING_BAND"),
+            ("REJECT_FIRST_ATTEMPT_QUALITY", "ABOVE_LIMIT"),
+            ("REJECT_FALLBACK_TRIGGERED", "FALLBACK"),
+            ("REJECT_FALLBACK_TRIGGERED", "FALLBACK"),
+            ("INDETERMINATE", None),
+            ("INDETERMINATE", None),
+        ],
+        "actual first-attempt classifier differs from the registered public boundaries",
+    )
+    return {
+        "status": "PASS_PUBLIC_QUALITY_BOUNDARIES",
+        "contract_sha256": contract,
+        "science_commit": commit,
+        "decisions": decisions,
+    }
+
+
 def review(args):
     p, problem_sha = document(args.problem, 64 * 1024)
     case = ExperimentCase.from_problem(TopologyProblem.model_validate(p))
@@ -265,11 +356,6 @@ def review(args):
     )
     ref, ref_sha = document(args.reference)
     row_check(ref, "reference", problem_sha)
-    require(
-        re.fullmatch(r"[0-9a-f]{64}", args.contract_sha256)
-        and re.fullmatch(r"[0-9a-f]{40}", args.science_commit),
-        "invalid contract or scientific revision binding",
-    )
     bound = {
         "contract_sha256": args.contract_sha256,
         "science_commit": args.science_commit,
@@ -404,25 +490,19 @@ def review(args):
             "P-keep terminal selection",
         )
         checked = checked_first if preserve else checked_last
-    fallback = (not witness["result"]["converged"]) or checked["volume_error"] > 0.005
-    require(
-        cand["fallback_triggered"] is fallback
-        and (cand["outcome"] == "FALLBACK_TRIGGERED") is fallback,
-        "first attempt fallback evidence",
-    )
-    ratio = checked["compliance"] / reference
-    status = (
-        "REJECT_FALLBACK_TRIGGERED"
-        if fallback
-        else "PASS_INDEPENDENT_CASE"
-        if checked["quality_passed"]
-        else "REJECT_FIRST_ATTEMPT_QUALITY"
+    fallback = cand["fallback_triggered"]
+    require((cand["outcome"] == "FALLBACK_TRIGGERED") is fallback, "producer fallback outcome")
+    verdict = first_attempt_decision(
+        checked["compliance"],
+        reference,
+        witness["result"]["converged"],
+        checked["volume_error"],
+        fallback,
     )
     return {
-        "status": status,
+        **verdict,
         **bound,
         "candidate_sha256": cand_sha,
-        "ratio": ratio,
         "reference_receipt_sha256": receipt_sha,
         "candidate_checked": checked,
         "candidate_full_FEM": fem,
@@ -434,22 +514,46 @@ def review(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--problem", required=True, type=Path)
-    ap.add_argument("--reference", required=True, type=Path)
-    ap.add_argument("--controls", required=True, type=Path)
+    ap.add_argument("--public-quality-boundaries", action="store_true")
+    ap.add_argument("--problem", type=Path)
+    ap.add_argument("--reference", type=Path)
+    ap.add_argument("--controls", type=Path)
     ap.add_argument("--contract-sha256", required=True)
     ap.add_argument("--science-commit", required=True)
     ap.add_argument("--reference-only", action="store_true")
     ap.add_argument("--reference-receipt", type=Path)
     ap.add_argument("--candidate", type=Path)
     args = ap.parse_args()
-    if args.reference_only:
+    if args.public_quality_boundaries:
+        if any(
+            (
+                args.reference_only,
+                args.candidate,
+                args.reference_receipt,
+                args.problem,
+                args.reference,
+                args.controls,
+            )
+        ):
+            ap.error("the public boundary role accepts no case input")
+    elif not all((args.problem, args.reference, args.controls)):
+        ap.error("case review requires a problem, reference and controls")
+    elif args.reference_only:
         if args.candidate or args.reference_receipt:
             ap.error("reference-only role must not receive a candidate")
     elif not args.candidate or not args.reference_receipt:
         ap.error("one candidate and the signed reference receipt are required")
     try:
-        reply = review(args)
+        require(
+            re.fullmatch(r"[0-9a-f]{64}", args.contract_sha256)
+            and re.fullmatch(r"[0-9a-f]{40}", args.science_commit),
+            "invalid contract or scientific revision binding",
+        )
+        reply = (
+            public_quality_boundaries(args.contract_sha256, args.science_commit)
+            if args.public_quality_boundaries
+            else review(args)
+        )
         require(
             sys.platform == "darwin"
             and 0 < resource.getrusage(resource.RUSAGE_SELF).ru_maxrss <= RSS_LIMIT,

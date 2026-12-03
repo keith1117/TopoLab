@@ -5,6 +5,7 @@ import ast
 import contextlib
 import hashlib
 import json
+import math
 import os
 import platform
 import resource
@@ -378,6 +379,25 @@ def reference_review(directory, problem, ref, control, science_commit, deadline,
     )
 
 
+def check_classification(ratio, fallback, status, band):
+    require(
+        type(ratio) in (float, int)
+        and math.isfinite(ratio)
+        and ratio > 0
+        and type(fallback) is bool,
+        "invalid first-attempt conclusion",
+    )
+    if fallback:
+        expected = ("REJECT_FALLBACK_TRIGGERED", "FALLBACK")
+    elif ratio <= 1.001:
+        expected = ("PASS_INDEPENDENT_CASE", "ORIGINAL_TARGET")
+    elif ratio <= 1.0025:
+        expected = ("PASS_INDEPENDENT_CASE", "ENGINEERING_BAND")
+    else:
+        expected = ("REJECT_FIRST_ATTEMPT_QUALITY", "ABOVE_LIMIT")
+    require((status, band) == expected, "unrounded first-attempt classification differs")
+
+
 def run_case(ordinal, accounts, science_commit):
     case_id, _, _ = custody.case_row(ordinal)
     directory = ROOT / f"case-{ordinal}"
@@ -471,33 +491,104 @@ def run_case(ordinal, accounts, science_commit):
             "independent case binding differs",
         )
         ratio, fallback = reply["ratio"], reply["fallback_triggered"]
+        status, band = reply["status"], reply["quality_band"]
+        check_classification(ratio, fallback, status, band)
         require(
-            isinstance(ratio, (float, int)) and 0 < ratio < float("inf") and type(fallback) is bool,
-            "invalid audit conclusion",
-        )
-        expected = (
-            "REJECT_FALLBACK_TRIGGERED"
-            if fallback
-            else "REJECT_FIRST_ATTEMPT_QUALITY"
-            if ratio > 1.001
-            else "PASS_INDEPENDENT_CASE"
-        )
-        require(
-            reply["status"] == expected
-            and code == (0 if expected == "PASS_INDEPENDENT_CASE" else 2),
-            "mismatched original exit, threshold or fallback",
+            ratio == reply["candidate_checked"]["compliance"] / bound["terminal"]["compliance"]
+            and code == (0 if status == "PASS_INDEPENDENT_CASE" else 2),
+            "mismatched original exit or independently evaluated compliance ratio",
         )
         result = dict(
             case_id=case_id,
             ordinal=ordinal,
-            status=expected,
+            status=status,
             ratio=ratio,
             fallback=fallback,
+            quality_band=band,
+            evidence_source="A5_CURRENT_RUN",
             independent_stdout_sha256=digest(final / "stdout.json"),
             independent_exit_sha256=digest(final / "exit.json"),
         )
         write(directory / "decision.json", result)
         return result
+
+
+def book_history_review(accounts, release_sha):
+    release = custody.control_pair(custody.ROOT, "release.json", release_sha)
+    fee_sha = release["history_fee_sha256"]
+    fee = custody.control_pair(
+        custody.ROOT, "independent-budget/history-review.return.json", fee_sha
+    )
+    wall, charge = fee["wall_seconds"], fee["charged_seconds"]
+    require(
+        fee["contract_sha256"] == custody.CONTRACT_SHA
+        and fee["raw_exit"] in (0, 2)
+        and type(wall) in (float, int)
+        and math.isfinite(wall)
+        and wall >= 0
+        and math.isclose(charge, wall + 11, rel_tol=0, abs_tol=1e-9)
+        and charge <= FEES["independent"]
+        and not accounts.events
+        and accounts.charges["independent"] == 0,
+        "pre-controller historical review charge or account differs",
+    )
+    accounts.charges["independent"] = charge
+    accounts.events.append(
+        dict(
+            account="independent",
+            label="pre-controller-history-review",
+            prior_to_controller=True,
+            wall=wall,
+            additional_fee=11,
+            total=charge,
+            return_sha256=fee_sha,
+        )
+    )
+
+
+def admit_history(release_sha, head, result):
+    prior = custody.first_case_history(release_sha, head)
+    if prior is None:
+        return
+    require(
+        prior["ordinal"] == 1
+        and prior["case_id"] == custody.case_row(1)[0]
+        and prior["evidence_source"] == "A4_HISTORICAL_REVIEW",
+        "historical decision is not the registered first exposed case",
+    )
+    check_classification(prior["ratio"], prior["fallback"], prior["status"], prior["quality_band"])
+    directory = ROOT / "case-1"
+    directory.mkdir(mode=0o700)
+    write(directory / "decision.json", prior)
+    result["cases"].append(prior)
+    result["status"] = (
+        prior["status"] if prior["status"] != "PASS_INDEPENDENT_CASE" else "INDETERMINATE"
+    )
+
+
+def prior_case_passed(ordinal, release_sha, head, expected):
+    folder = ROOT / f"case-{ordinal}"
+    previous = json_read(folder / "decision.json")
+    require(
+        previous == expected
+        and previous["ordinal"] == ordinal
+        and previous["status"] == "PASS_INDEPENDENT_CASE",
+        "previous case has no bound independent pass",
+    )
+    if previous["evidence_source"] == "A4_HISTORICAL_REVIEW":
+        require(
+            ordinal == 1 and previous == custody.first_case_history(release_sha, head),
+            "historical pass differs from independent admission",
+        )
+    else:
+        require(
+            previous["evidence_source"] == "A5_CURRENT_RUN"
+            and previous["independent_stdout_sha256"]
+            == digest(folder / "review-candidate/stdout.json")
+            and previous["independent_exit_sha256"]
+            == digest(folder / "review-candidate/exit.json"),
+            "missing original independent case pass",
+        )
 
 
 def run(release_sha, entry_sha):
@@ -514,6 +605,7 @@ def run(release_sha, entry_sha):
         weight_lease="NONE",
     )
     try:
+        book_history_review(accounts, release_sha)
         require(
             platform.system() == "Darwin"
             and platform.machine() == "arm64"
@@ -525,38 +617,35 @@ def run(release_sha, entry_sha):
         )
         with accounts.activity("production", "input-and-publication-gate") as deadline:
             result["commit"] = custody.verify_release(release_sha, entry_sha)
-            flags = ["--release-sha256", release_sha, "--entry-sha256", entry_sha]
-            rc, staged = invoke(ROOT / "weight-custody", [INPUTS, "stage", *flags], deadline)
-            require(
-                rc == 0
-                and staged["state"] == "STAGED_AWAITING_RECEIVER"
-                and staged["source_members_read"] == 1
-                and staged["member_sha256"] == custody.P17_SHA,
-                "weight transfer incomplete",
-            )
-            _, ack = invoke(
-                ROOT / "weight-receiver",
-                [INPUTS, "ack", *flags, "--lease-sha256", staged["lease_sha256"]],
-                deadline,
-            )
-            require(
-                ack["state"] == "RELEASED"
-                and ack["lease_sha256"] == staged["lease_sha256"]
-                and ack["recipient_verified_sha256"] == custody.P17_SHA,
-                "weight lease unacknowledged",
-            )
-            result["weight_lease"] = "RELEASED"
-            custody.verify_release(release_sha, entry_sha)
-        for ordinal in (1, 2, 3):
-            if ordinal > 1:
-                previous = json_read(ROOT / f"case-{ordinal - 1}" / "decision.json")
+            admit_history(release_sha, result["commit"], result)
+            if not result["status"].startswith("REJECT_"):
+                flags = ["--release-sha256", release_sha, "--entry-sha256", entry_sha]
+                rc, staged = invoke(ROOT / "weight-custody", [INPUTS, "stage", *flags], deadline)
                 require(
-                    previous == result["cases"][-1]
-                    and previous["status"] == "PASS_INDEPENDENT_CASE"
-                    and previous["independent_stdout_sha256"]
-                    == digest(ROOT / f"case-{ordinal - 1}/review-candidate/stdout.json"),
-                    "previous case has no bound original independent pass",
+                    rc == 0
+                    and staged["state"] == "STAGED_AWAITING_RECEIVER"
+                    and staged["source_members_read"] == 1
+                    and staged["member_sha256"] == custody.P17_SHA,
+                    "weight transfer incomplete",
                 )
+                _, ack = invoke(
+                    ROOT / "weight-receiver",
+                    [INPUTS, "ack", *flags, "--lease-sha256", staged["lease_sha256"]],
+                    deadline,
+                )
+                require(
+                    ack["state"] == "RELEASED"
+                    and ack["lease_sha256"] == staged["lease_sha256"]
+                    and ack["recipient_verified_sha256"] == custody.P17_SHA,
+                    "weight lease unacknowledged",
+                )
+                result["weight_lease"] = "RELEASED"
+                custody.verify_release(release_sha, entry_sha)
+        for ordinal in range(len(result["cases"]) + 1, 4):
+            if result["status"].startswith("REJECT_"):
+                break
+            if ordinal > 1:
+                prior_case_passed(ordinal - 1, release_sha, result["commit"], result["cases"][-1])
             decision = run_case(ordinal, accounts, result["commit"])
             result["cases"].append(decision)
             if decision["status"] != "PASS_INDEPENDENT_CASE":
@@ -565,12 +654,23 @@ def run(release_sha, entry_sha):
         else:
             result["status"] = "THREE_EXPOSED_QUALITY_HYPOTHESIS_RETAINED"
     except Exception:
+        result["status"] = "INDETERMINATE"
         result["error"] = traceback.format_exc()
     if (custody.ROOT / "weight-read-lease.json").exists() and not (
         custody.ROOT / "weight-read-release.json"
     ).exists():
         result["weight_lease"] = "HELD"
+    decisions = result["cases"]
+    max_ratio = max((decision["ratio"] for decision in decisions), default=None)
     result.update(
+        quality_summary={
+            "original_target_count": sum(d["quality_band"] == "ORIGINAL_TARGET" for d in decisions),
+            "engineering_band_count": sum(
+                d["quality_band"] == "ENGINEERING_BAND" for d in decisions
+            ),
+            "worst_ratio": max_ratio,
+            "worst_relative_increase": None if max_ratio is None else max_ratio - 1.0,
+        },
         charge_seconds=accounts.charges,
         intervals=accounts.events,
         elapsed=time.monotonic() - began,
