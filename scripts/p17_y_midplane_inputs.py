@@ -14,9 +14,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "scripts"), str(REPO / "src")]
 DATA = Path("/Users/keith1117/Documents/TopoLab-data")
-ROOT = DATA / "p17-y-midplane-20261202-a4"
-VAULT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a4-private")
-CONTROL_ROOT = Path("/private/tmp/topolab-p17-y-midplane-20261202-a4-controls")
+ROOT = DATA / "p17-y-midplane-20261203-a5"
+VAULT = Path("/private/tmp/topolab-p17-y-midplane-20261203-a5-private")
+CONTROL_ROOT = Path("/private/tmp/topolab-p17-y-midplane-20261203-a5-controls")
 NEGATIVES = ("missing", "wrong-digest", "wrong-commit")
 READER = "three-case-weight-custodian"
 B1_MEMBER_ROLES = {
@@ -26,7 +26,7 @@ B1_MEMBER_ROLES = {
 }
 R5 = DATA / "native-bc-entry-20261127-r5"
 R5_RUN = Path("runs/topolab-native-bc-run-20261127-r5")
-CONTRACT_SHA = "1dafaab702d40b301fdb1fef68d0a0952c5861efd9721cd8edfbc716ff9b0bf8"
+CONTRACT_SHA = "58b02d33635618baff518195081edd2d28450596b8a51b8e58d024ad35b7562d"
 R5_CONTRACT_SHA = "dc658f4ef38d9af93b6dd0bc80f7eb29986c5e3a967fa0851cd09156e88c2b6d"
 VERSION = "94e1ccdd7629cfbb697797da4235351c1fdefbcde8c40085dd0876ab3b6b23a7"
 MEMBER = "checkpoints/P-17.safetensors"
@@ -422,7 +422,7 @@ def verify_reference_gate(review, head):
 
     require(
         review["status"] == "PASS_PUBLIC_REFERENCE_PATH_INDEPENDENT"
-        and review["actor"] == "/root/independent_a4"
+        and review["actor"] == "/root/auditor_a3"
         and review["contract_sha256"] == CONTRACT_SHA
         and review["merged_commit"] == head
         and set(review["originals"]) == {"produce-reference", "positive", "drift"},
@@ -522,10 +522,310 @@ def verify_reference_gate(review, head):
         and returned["contract_sha256"] == CONTRACT_SHA
         and returned["science_commit"] == head
         and returned["case_id"] == admitted["case_id"]
-        and returned["dispatched_public_children"] == 3
+        and returned["dispatched_public_children"] == 4
         and returned["decisions"] == {"positive": admitted, "drift": refused},
         "missing original complete public reference caller return",
     )
+
+
+def verify_band_gate(review, head):
+    from p17_y_midplane_cases import AUDIT
+
+    require(
+        review["status"] == "PASS_EXACT_QUALITY_BOUNDARIES"
+        and review["actor"] == "/root/auditor_a3"
+        and review["contract_sha256"] == CONTRACT_SHA
+        and review["merged_commit"] == head,
+        "independent quality boundary review missing from this merge",
+    )
+    returned = public_reference_original(
+        review["original"],
+        ROOT / "public-reference/quality-boundaries",
+        AUDIT,
+        [
+            "--public-quality-boundaries",
+            "--contract-sha256",
+            CONTRACT_SHA,
+            "--science-commit",
+            head,
+        ],
+        [],
+        [],
+        0,
+    )
+    wrapper = control_pair(
+        ROOT, "public-repair/reference-path.stdout", review["wrapper_stdout_sha256"]
+    )
+    raw_exit = control_pair(
+        ROOT, "public-repair/reference-path.exit.json", review["wrapper_exit_sha256"]
+    )
+    require(
+        raw_exit["stdout_sha256"] == review["wrapper_stdout_sha256"]
+        and raw_exit["exit"] == os.waitstatus_to_exitcode(raw_exit["wait_status"]) == 0
+        and raw_exit["interruption"] is None
+        and wrapper["quality_boundaries"] == returned
+        and wrapper["status"] == "PASS_PUBLIC_REFERENCE_PATH"
+        and wrapper["dispatched_public_children"] == 4
+        and wrapper["contract_sha256"] == returned["contract_sha256"] == CONTRACT_SHA
+        and wrapper["science_commit"] == returned["science_commit"] == head
+        and returned["status"] == "PASS_PUBLIC_QUALITY_BOUNDARIES",
+        "quality boundary original differs from the caller return",
+    )
+    passed = "PASS_INDEPENDENT_CASE"
+    rejected = "REJECT_FIRST_ATTEMPT_QUALITY"
+    fallback = "REJECT_FALLBACK_TRIGGERED"
+    # Each case is an exact binary64 input to the real audit entry with a unit reference.
+    # The final two deliberately invalid inputs must produce no usable ratio or band.
+    expected = [
+        (
+            "below_original",
+            math.nextafter(1.001, 0),
+            1.0,
+            True,
+            0.0,
+            False,
+            passed,
+            "ORIGINAL_TARGET",
+        ),
+        ("at_original", 1.001, 1.0, True, 0.005, False, passed, "ORIGINAL_TARGET"),
+        (
+            "above_original",
+            math.nextafter(1.001, math.inf),
+            1.0,
+            True,
+            0.0,
+            False,
+            passed,
+            "ENGINEERING_BAND",
+        ),
+        ("at_engineering", 1.0025, 1.0, True, 0.0, False, passed, "ENGINEERING_BAND"),
+        (
+            "above_engineering",
+            math.nextafter(1.0025, math.inf),
+            1.0,
+            True,
+            0.0,
+            False,
+            rejected,
+            "ABOVE_LIMIT",
+        ),
+        ("fallback", 1.0, 1.0, False, 0.0, True, fallback, "FALLBACK"),
+        (
+            "volume_fallback",
+            1.0,
+            1.0,
+            True,
+            math.nextafter(0.005, math.inf),
+            True,
+            fallback,
+            "FALLBACK",
+        ),
+        ("inconsistent_fallback", 1.0, 1.0, False, 0.0, False, "INDETERMINATE", None),
+        ("zero_reference", 1.0, 0.0, True, 0.0, False, "INDETERMINATE", None),
+    ]
+    rows = returned["decisions"]
+    require(len(rows) == len(expected), "incomplete public quality boundary decisions")
+    for row, (label, value, ref, converged, volume, triggered, status, band) in zip(
+        rows, expected, strict=True
+    ):
+        require(
+            row["label"] == label
+            and row["candidate_compliance"] == value
+            and row["reference_compliance"] == ref
+            and row["converged"] is converged
+            and row["volume_error"] == volume
+            and row["fallback_triggered"] is triggered
+            and row["status"] == status
+            and row["quality_band"] == band
+            and row["ratio"] == (None if status == "INDETERMINATE" else value),
+            f"actual quality boundary decision differs for {label}",
+        )
+
+
+def verify_historical_ineligibility(witness, ledger, index):
+    """Authorize a fresh pair only for a specific incompatibility in the sealed record."""
+    existing = ledger["archived_cases"]
+    require(
+        not any(d["case_id"] == CASES[0][0] for d in existing),
+        "closed ledger already contains a verified decision for this case",
+    )
+    require(isinstance(witness, dict), "typed historical ineligibility required")
+    if witness.get("kind") == "INCOMPLETE_ARCHIVED_CASE":
+        required = {
+            "problem.json",
+            "controls.json",
+            "reference/row.json",
+            "candidate/row.json",
+            "decision.json",
+        }
+        roles = ("produce-reference", "review-reference", "produce-candidate", "review-candidate")
+        for role in roles:
+            required.update(
+                f"{role}/{name}"
+                for name in ("role.sb", "dispatch.json", "exit.json", "stdout.json", "stderr.txt")
+            )
+        missing = sorted(
+            "cases/case-1/" + name for name in required if "cases/case-1/" + name not in index
+        )
+        require(
+            missing and witness == {"kind": "INCOMPLETE_ARCHIVED_CASE", "missing_paths": missing},
+            "archived index does not substantiate the missing first-case originals",
+        )
+        return
+    require(witness.get("kind") == "DIFFERENT_ARCHIVED_PROBLEM", "unknown historical ineligibility")
+    required_sha = sha(
+        (
+            json.dumps(case_problem(1), ensure_ascii=True, sort_keys=True, allow_nan=False) + "\n"
+        ).encode()
+    )
+    stored_sha = index["cases/case-1/problem.json"]["sha256"]
+    require(
+        stored_sha != required_sha
+        and witness
+        == {
+            "kind": "DIFFERENT_ARCHIVED_PROBLEM",
+            "archived_problem_sha256": stored_sha,
+            "required_problem_sha256": required_sha,
+        },
+        "archived problem matches the current frozen case or witness digests differ",
+    )
+
+
+def first_case_history(release_sha, head):
+    """Reopen the signed A5 disposition and indexed A4 control metadata, never A4 row payloads."""
+    contract = control_pair(ROOT, "contract.json", CONTRACT_SHA)
+    release = control_pair(ROOT, "release.json", release_sha)
+    exact = control_pair(ROOT, "exact-merge-signoff.json", release["independent_signoff_sha256"])
+    history_sha = release["history_review_sha256"]
+    require(
+        release["status"] == exact["status"] == "PASS_EXACT_MERGE_REAL_ENTRY"
+        and release["contract_sha256"] == exact["contract_sha256"] == CONTRACT_SHA
+        and release["merged_commit"] == exact["merged_commit"] == head
+        and history_sha == exact["history_review_sha256"]
+        and release["history_fee_sha256"] == exact["history_fee_sha256"]
+        and release["history_verifier_sha256"] == exact["history_verifier_sha256"],
+        "historical review is not bound to this release",
+    )
+    review = control_pair(ROOT, "history-review.json", history_sha)
+    fee = control_pair(
+        ROOT, "independent-budget/history-review.return.json", release["history_fee_sha256"]
+    )
+    verifier_sha = exact["history_verifier_sha256"]
+    freeze = control_pair(ROOT, "exact-command-freeze.json", fee["exact_command_freeze_sha256"])
+    require(
+        freeze["contract_sha256"] == CONTRACT_SHA
+        and freeze["merged_commit"] == head
+        and freeze["control_scripts"]["audit/independent_history.py"] == verifier_sha
+        and fee["verifier_sha256_before"] == fee["verifier_sha256_after"] == verifier_sha,
+        "historical reviewer source differs between freeze, execution and independent signature",
+    )
+    paired_bytes(ROOT, "registered-controls/audit/independent_history.py", verifier_sha)
+    raw = control_pair(ROOT, "history-preflight/history-review.exit.json", fee["raw_return_sha256"])
+    stream = control_pair(ROOT, "history-preflight/history-review.stdout", history_sha)
+    err = paired_bytes(ROOT, "history-preflight/history-review.stderr", raw["stderr_sha256"])
+    require(
+        stream == review
+        and raw["stdout_sha256"] == history_sha
+        and not err
+        and raw["exit"] == os.waitstatus_to_exitcode(raw["wait_status"]) == fee["raw_exit"]
+        and raw["exit"] in (0, 2)
+        and raw["interruption"] is None
+        and 0 < raw["native_wait4_rss_bytes"] <= raw["peak_rss_bytes"] <= 2**32
+        and raw["cwd"] == str(REPO)
+        and raw["argv"]
+        == [
+            str(REPO / ".venv/bin/python"),
+            "-I",
+            "-B",
+            "/private/tmp/topolab-y-band-admin-a5/audit/independent_history.py",
+            head,
+        ]
+        and fee["contract_sha256"] == CONTRACT_SHA
+        and fee["name"] == "history-review"
+        and fee["account"] == "independent"
+        and fee["flat_dispatch_fee"] == 10
+        and fee["row_fee"] == 1
+        and fee["previous_charged_seconds"] == 0
+        and 0 < fee["controller_peak_rss"] <= 2**32
+        and fee["start"] <= raw["start"] <= raw["end"] <= fee["end"]
+        and fee["wall_seconds"] == fee["end"] - fee["start"]
+        and 0 <= fee["wall_seconds"] <= fee["charged_seconds"] <= 240
+        and math.isclose(fee["charged_seconds"], fee["wall_seconds"] + 11, rel_tol=0, abs_tol=1e-9),
+        "historical review process or independent charge differs",
+    )
+    old_contract = REPO / "docs/planning/p17_y_midplane_reference_retry_contract.json"
+    require(
+        review["actor"] == "/root/auditor_a3"
+        and review["merged_commit"] == head
+        and review["contract_sha256"] == CONTRACT_SHA
+        and review["prior_contract_sha256"] == sha(old_contract.read_bytes())
+        and review["prior_science_commit"] == contract["previous_repair_commit"]
+        and review["archive_index_sha256"] == contract["previous_archive_sha256"]
+        and review["terminal_review_sha256"] == contract["previous_terminal_review_sha256"]
+        and review["ordinal"] == 1
+        and review["case_id"] == CASES[0][0],
+        "historical review lacks bound source or case identity",
+    )
+    old = ROOT.with_name(contract["previous_id"])
+    ledger = control_pair(old, "final-ledger.json", contract["previous_ledger_sha256"])
+    index = control_pair(old, "archive-index.json", contract["previous_archive_sha256"])["files"]
+    require(
+        ledger["id"] == old.name
+        and ledger["status"] == "CLOSED"
+        and ledger["merged_commit"] == review["prior_science_commit"]
+        and ledger["index_sha256"] == review["archive_index_sha256"]
+        and ledger["terminal_review_sha256"] == review["terminal_review_sha256"]
+        and index["contract.json"]["sha256"] == review["prior_contract_sha256"],
+        "archived A4 contract and ledger differ from the reviewed pair",
+    )
+    if review["status"] == "REQUIRE_FRESH_PAIR":
+        require(
+            raw["exit"] == 0
+            and review.get("decision") is None
+            and isinstance(review["reason"], str)
+            and review["reason"].strip(),
+            "fresh route needs a documented historical eligibility failure",
+        )
+        verify_historical_ineligibility(review.get("ineligibility"), ledger, index)
+        return None
+
+    decision = review["decision"]
+    (previous,) = ledger["archived_cases"]
+    prefix = "cases/case-1/review-candidate/"
+    ratio, fallback = previous["ratio"], previous["fallback"]
+    require(
+        decision["case_id"] == previous["case_id"] == CASES[0][0]
+        and decision["ordinal"] == previous["ordinal"] == 1
+        and decision["ratio"] == ratio
+        and type(ratio) in (int, float)
+        and 0 < ratio < math.inf
+        and type(fallback) is bool
+        and decision["fallback"] is fallback
+        and decision["evidence_source"] == contract["historical_first"]["accepted_source"]
+        and decision["independent_stdout_sha256"]
+        == previous["independent_stdout_sha256"]
+        == index[prefix + "stdout.json"]["sha256"]
+        and decision["independent_exit_sha256"]
+        == previous["independent_exit_sha256"]
+        == index[prefix + "exit.json"]["sha256"],
+        "historical decision differs from its archived first-attempt controls",
+    )
+    if fallback:
+        expected, band = "REJECT_FALLBACK_TRIGGERED", "FALLBACK"
+    elif ratio > 1.0025:
+        expected, band = "REJECT_FIRST_ATTEMPT_QUALITY", "ABOVE_LIMIT"
+    else:
+        expected = "PASS_INDEPENDENT_CASE"
+        band = "ORIGINAL_TARGET" if ratio <= 1.001 else "ENGINEERING_BAND"
+    require(
+        decision["status"] == expected
+        and raw["exit"] == (0 if expected == "PASS_INDEPENDENT_CASE" else 2)
+        and decision["quality_band"] == band
+        and review["status"]
+        == ("PASS_HISTORICAL_PAIR_REVIEW" if expected == "PASS_INDEPENDENT_CASE" else expected),
+        "historical decision conflicts with unrounded result",
+    )
+    return {**decision, "historical_review_sha256": history_sha}
 
 
 def verify_release(release_sha, entry_sha):
@@ -583,6 +883,10 @@ def verify_release(release_sha, entry_sha):
         "public_review_sha256",
         "custody_review_sha256",
         "reference_review_sha256",
+        "band_review_sha256",
+        "history_review_sha256",
+        "history_fee_sha256",
+        "history_verifier_sha256",
         "pr_checks_sha256",
         "main_checks_sha256",
     )
@@ -607,6 +911,11 @@ def verify_release(release_sha, entry_sha):
         control_pair(ROOT, "public-reference-signoff.json", exact["reference_review_sha256"]),
         head,
     )
+    verify_band_gate(
+        control_pair(ROOT, "quality-band-review.json", exact["band_review_sha256"]),
+        head,
+    )
+    first_case_history(release_sha, head)
     return head
 
 

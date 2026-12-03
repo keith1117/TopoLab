@@ -145,13 +145,40 @@ def run(root, commit, seconds):
         and time.monotonic() < deadline(),
         "public pair changed more than its registered reference comparator or exceeded time",
     )
+    code, bands = cases.invoke(
+        root / "quality-boundaries",
+        [
+            cases.AUDIT,
+            "--public-quality-boundaries",
+            "--contract-sha256",
+            cases.custody.CONTRACT_SHA,
+            "--science-commit",
+            commit,
+        ],
+        deadline,
+        entry=cases.AUDIT,
+    )
+    cases.require(
+        code == 0
+        and bands["status"] == "PASS_PUBLIC_QUALITY_BOUNDARIES"
+        and bands["contract_sha256"] == cases.custody.CONTRACT_SHA
+        and bands["science_commit"] == commit
+        and time.monotonic() < deadline(),
+        "public quality boundary role did not return a bound decision",
+    )
+    for row in bands["decisions"]:
+        if row["status"] != "INDETERMINATE":
+            cases.check_classification(
+                row["ratio"], row["fallback_triggered"], row["status"], row["quality_band"]
+            )
     return {
         "status": "PASS_PUBLIC_REFERENCE_PATH",
         "contract_sha256": cases.custody.CONTRACT_SHA,
         "science_commit": commit,
         "case_id": case_id,
         "decisions": decisions,
-        "dispatched_public_children": 3,
+        "quality_boundaries": bands,
+        "dispatched_public_children": 4,
     }
 
 

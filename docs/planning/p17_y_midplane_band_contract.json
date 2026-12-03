@@ -1,0 +1,85 @@
+{
+  "B1_version": "94e1ccdd7629cfbb697797da4235351c1fdefbcde8c40085dd0876ab3b6b23a7",
+  "admission": "After source reviews, locked native local regression and four checks on both protected PR and exact merge: authenticated exact-merge historical review or documented fresh route, genuine new public boundary and reference controls, original timing applicability and B1 singleton custody. Caller validates each bound raw return before any weight delivery or current scientific dispatch.",
+  "approved_by_owner": true,
+  "budget_seconds": {
+    "independent": 240,
+    "production": 600,
+    "public": 240,
+    "shared_FULL": 120
+  },
+  "case_access": "one certified P/17 checkpoint, only these three existing case definitions and registered R5 controls with isolated roles; no new samples and no B/C",
+  "case_gate": "One controller and lease; first valid historical release or current matched pair, then ordered 033f380c and 838e2ccc only after bound independent prior pass. For each newly run case acquire one fresh uniform, drift <=1e-9, then at most one candidate and its independent review; stop on first rejection/indeterminate. Report per-row provenance, unrounded ratio, fallback, original target count, engineering-band count and worst observed increase.",
+  "clock": "Public validation gross monitored wall plus 10 per registered native role, including wrapper and each actual child. A separate complete history examination is charged to independent 240 gross wall +10 dispatch +1 reviewed row, even on a scientific rejection. It reduces the remaining independent budget available to the scientific case controller. Do not charge the same wall twice. Current production and numerical review use frozen role/row clock. Shared FULL 120 flat with at least 60 reserved for archival. Preserve actual spent costs and close balances without transfers.",
+  "fees": "Public validation: complete bounded native/verification wall plus 10 per dispatch. Scientific production and numerical review: actual accounted wall plus 10 per native command and 1 per reference or candidate row, as in the signed case controller. Shared FULL 120 flat. No transfers or carryover.",
+  "historical_first": {
+    "accepted_source": "A4_HISTORICAL_REVIEW",
+    "case": "55c1b3e6",
+    "conditions": [
+      "Separate physical originals and backup, pinned current/previous contract, index, terminal review and ledger; exact A4 source and unchanged case definition, candidate algorithm, weights, solver, frozen runtime and numerical settings.",
+      "Same case/problem, seed, weight and B1 bindings; four genuine original role exits, raw unmodified bytes/streams, source and signed terminal verdict, resource clocks, convergence/update/window/volume, no missing full-domain audit evidence, independent numerator and denominator, original matched R5 reference and drift.",
+      "Recompute unrounded ratio, honor any valid rejection. Record original A4 result and raw exit even upon A5 engineering release. No new solve for a valid reused pair.",
+      "On substantiated same-run incompatibility or unsuitable old pair, independently document exactly which reuse condition failed and preregister one current pair from case one. An actual current permission/resource/receipt error stops indeterminate. Do not replace a valid scientific fail with a fresh measurement."
+    ],
+    "current_source": "A5_CURRENT_RUN",
+    "fresh_solves_for_accepted_history": 0,
+    "rule": "Before any scientific dispatch, prioritize exactly one independent re-adjudication of the complete A4 same-run first-attempt candidate and fresh matched uniform. The frozen gate requires both members of a pair to be coeval, fresh for that original run and independently accepted or rejected before the next case. No frozen protocol clause requires the other two exposed pairs in the same run as an authenticated historical pair under the explicit new authorization. No isolated stale reference may stand in for a fresh current reference."
+  },
+  "host": "native Apple M2 arm64; five single-thread environment variables from registered protocol; resource maximum per role 4294967296 bytes",
+  "id": "p17-y-midplane-20261203-a5",
+  "issuance_commit": "d30c33b198099c09ee9c1fb7bbc14f43f8cf1676",
+  "issuance_plan": "d26d69bb62ff1488e12a52f2872f07ce00eac92eb4bd30413b53925411d4f739",
+  "known_FULL_start": 467993.9336398332,
+  "labor_person_seconds": {
+    "engineering": 50400,
+    "independent": 21600
+  },
+  "member": "checkpoints/P-17.safetensors",
+  "member_sha256": "4473bedccc8cdacb5e9a4c61ff071125bf006f81fe6ba9b715d8926d7e0cef4e",
+  "old_balances_carried": 0,
+  "operator_start_utc": "2026-12-03T00:26:30+00:00",
+  "original_case_protocol": "docs/planning/p17_y_midplane_public_protocol.json",
+  "owner_approved": true,
+  "previous_applicability_sha256": "257850d1ea230dba59b19d2869627a50298a785d8229815bbc404d36781ed49e",
+  "previous_archive_sha256": "adfd6bd16093956c82cef591f6bd817d6af9e8134e0e36b614d6fb1ad40dea66",
+  "previous_custody_positive_sha256": "f45fb8e6826557b98135254b375c82ae5db6b7b357ddf0b8283c5cce37ef9a3e",
+  "previous_id": "p17-y-midplane-20261202-a4",
+  "previous_ledger_sha256": "fc803e0c3ba93f065faad1e0e3df7f0c579aae1f88b6ae1208755121a91d820b",
+  "previous_public_audit_sha256": "3200f492ecae76f4733525f0b5b7db67987cf1037fe9af14935ac9ea176aac70",
+  "previous_public_id": "p17-y-midplane-20261201-a1",
+  "previous_public_return_sha256": "46e5841afaad7b6c41800ef3384b79162f19d9a7494245bfd18370506846f8d7",
+  "previous_public_signoff_sha256": "4da42257af730e2443974ab20c828c1891dea4dfb44953f5c5a8ed15f6a15b15",
+  "previous_release_sha256": "7a0b44aca6ed07fb456ca12d86d56786e1bcd372d3fb6ef3e1013a921a0130f0",
+  "previous_repair_commit": "a9d814ba1ef42eb1fa103fe6491aa14bf5d976e2",
+  "previous_terminal_review_sha256": "fd9d23456a72eaa6f8de05213c0815c5df7c38003d0c314249b0c86076f1357b",
+  "previous_unpriced": "UNKNOWN_NOT_ZERO",
+  "protected_base": "43c69dce7ca4d82285d0625dfdec417a29224a3b",
+  "public_protocol_sha256": "e19635023cc2249aa8cfe5a48dea935ad1ecab516b83cc3d8e557797f9862158",
+  "public_timing": "Reuse the independently verified A1 public 40-step pair (34.4092%) via A4 applicability and recheck exact scientific source/runtime. New paired benchmark count 0.",
+  "quality": {
+    "engineering": "1.001 < R <= 1.0025",
+    "engineering_max": 1.0025,
+    "original": "R <= 1.001",
+    "original_max": 1.001,
+    "public_boundary_controls": "Actual review entry and production classification callable, isolated native auditor, exactly 1.001, next float above, exactly 1.0025, next float above, fallback and invalid evidence; confirm before scientific admission.",
+    "quantity": "positive finite candidate first-attempt independently full-domain re-solved compliance divided by matched independently verified same-case uniform compliance; use the computed binary64 ratio without rounding.",
+    "reject": "Any verified fallback or R > 1.0025. An invalid or incomplete witness, failed drift, resource or permission breach stops indeterminate. Preserve original volume <=0.005, convergence and first stopping window, update limits and complete independent full terminal re-solve predicates."
+  },
+  "reference_reuse": {
+    "decision": "FRESH_UNIFORM_FOR_EACH_CURRENT_PAIR_OR_COMPLETE_A4_PAIR_REVIEW",
+    "drift_relative_only": 1e-09
+  },
+  "reference_role": "independent per-case numerical auditor; inputs limited to software closure, the current authorized reference/controls, and candidate output only during its own audit; candidate role cannot read current or archived uniform or R5 controls",
+  "registered_utc": "2026-12-03T00:29:21.634380+00:00",
+  "replay_commit": "259766dbe6ee1598a6100e58fe2b669fd2907841",
+  "reserve_person_seconds": {
+    "engineering_publication_filing": 7200,
+    "independent_filing": 1800
+  },
+  "scientific_order": [
+    "55c1b3e6",
+    "033f380c",
+    "838e2ccc"
+  ],
+  "scope": "One sequential three-exposed-case acceptance under the owner-approved amended maximum total compliance increase. A4 was already known before approval and keeps its original rejection. This development result is limited to the three exposed cases and conveys no full end-to-end speed result. No new physical samples, training, or formal B/C."
+}

@@ -66,7 +66,16 @@ def test_empty_stdout_stderr_still_need_two_matching_physical_files(custody, tmp
         custody.paired_bytes(root, target.name, digest)
 
 
-@pytest.mark.parametrize("replaced", ["public_review_sha256", "reference_review_sha256"])
+@pytest.mark.parametrize(
+    "replaced",
+    [
+        "public_review_sha256",
+        "reference_review_sha256",
+        "band_review_sha256",
+        "history_review_sha256",
+        "history_fee_sha256",
+    ],
+)
 def test_exact_merge_refuses_incompletely_bound_public_review(custody, monkeypatch, replaced):
     def fake_control_pair(root, name, expected):
         if name == "contract.json":
@@ -80,6 +89,10 @@ def test_exact_merge_refuses_incompletely_bound_public_review(custody, monkeypat
             public_review_sha256="release-public",
             custody_review_sha256="custody",
             reference_review_sha256="reference",
+            band_review_sha256="boundary",
+            history_review_sha256="history",
+            history_fee_sha256="history-fee",
+            history_verifier_sha256="verifier",
             pr_checks_sha256="pr",
             main_checks_sha256="main",
         )
@@ -167,7 +180,7 @@ def test_all_three_control_paths_are_disjoint_from_live_issuer(custody):
 def test_reference_signoff_requires_current_contract_and_exact_commit(custody):
     review = dict(
         status="PASS_PUBLIC_REFERENCE_PATH_INDEPENDENT",
-        actor="/root/independent_a4",
+        actor="/root/auditor_a3",
         contract_sha256=custody.CONTRACT_SHA,
         merged_commit="current",
         originals=dict.fromkeys(("produce-reference", "positive", "drift")),
@@ -182,7 +195,7 @@ def test_reference_signoff_requires_current_contract_and_exact_commit(custody):
 def test_reference_review_requires_a_measured_drift_refusal(custody, monkeypatch):
     review = dict(
         status="PASS_PUBLIC_REFERENCE_PATH_INDEPENDENT",
-        actor="/root/independent_a4",
+        actor="/root/auditor_a3",
         contract_sha256=custody.CONTRACT_SHA,
         merged_commit="merge",
         originals={key: key for key in ("produce-reference", "positive", "drift")},
@@ -222,7 +235,7 @@ def test_reference_review_requires_a_measured_drift_refusal(custody, monkeypatch
                 contract_sha256=custody.CONTRACT_SHA,
                 science_commit="merge",
                 case_id="public",
-                dispatched_public_children=3,
+                dispatched_public_children=4,
                 decisions=decisions,
             )
         label = path.parent.name
@@ -246,3 +259,200 @@ def test_reference_review_requires_a_measured_drift_refusal(custody, monkeypatch
     old["drift"] = old["positive"]
     with pytest.raises(ValueError, match="measured drift differs"):
         custody.verify_reference_gate(review, "merge")
+
+
+def test_public_band_originals_must_include_adjacent_values(custody, monkeypatch):
+    import p17_y_midplane_science_audit as auditor
+
+    head = "a" * 40
+    row = auditor.public_quality_boundaries(custody.CONTRACT_SHA, head)
+    report = dict(
+        status="PASS_EXACT_QUALITY_BOUNDARIES",
+        actor="/root/auditor_a3",
+        merged_commit=head,
+        contract_sha256=custody.CONTRACT_SHA,
+        original={},
+        wrapper_exit_sha256="exit",
+        wrapper_stdout_sha256="stdout",
+    )
+    dispatch = []
+
+    def fourth(original, directory, entry, args, reads, writes, code):
+        dispatch.append((directory, entry, args, reads, writes, code))
+        return row
+
+    def pair(root, name, _):
+        if name.endswith(".exit.json"):
+            return dict(stdout_sha256="stdout", exit=0, wait_status=0, interruption=None)
+        return dict(
+            status="PASS_PUBLIC_REFERENCE_PATH",
+            contract_sha256=custody.CONTRACT_SHA,
+            science_commit=head,
+            quality_boundaries=row,
+            dispatched_public_children=4,
+        )
+
+    monkeypatch.setattr(custody, "public_reference_original", fourth)
+    monkeypatch.setattr(custody, "control_pair", pair)
+    custody.verify_band_gate(report, head)
+    assert dispatch[-1][3:] == ([], [], 0)
+    row["decisions"][4]["ratio"] = 1.0025
+    with pytest.raises(ValueError, match="above_engineering"):
+        custody.verify_band_gate(report, head)
+
+
+def test_first_case_rechecks_archived_ratio_and_meter(custody, monkeypatch):
+    head, a4 = "new", "old"
+    old_sha = custody.sha(
+        (custody.REPO / "docs/planning/p17_y_midplane_reference_retry_contract.json").read_bytes()
+    )
+    contract = dict(
+        previous_id="old-a4",
+        previous_repair_commit=a4,
+        previous_ledger_sha256="ledger",
+        previous_archive_sha256="index",
+        previous_terminal_review_sha256="terminal",
+        historical_first={"accepted_source": "A4_HISTORICAL_REVIEW"},
+    )
+    release = dict(
+        status="PASS_EXACT_MERGE_REAL_ENTRY",
+        merged_commit=head,
+        contract_sha256=custody.CONTRACT_SHA,
+        independent_signoff_sha256="exact",
+        history_fee_sha256="fee",
+        history_verifier_sha256="verifier",
+        history_review_sha256="history",
+    )
+    case = dict(
+        case_id=custody.CASES[0][0],
+        ordinal=1,
+        ratio=1.002,
+        fallback=False,
+        independent_stdout_sha256="old-stdout",
+        independent_exit_sha256="old-exit",
+    )
+    review = dict(
+        status="PASS_HISTORICAL_PAIR_REVIEW",
+        actor="/root/auditor_a3",
+        merged_commit=head,
+        contract_sha256=custody.CONTRACT_SHA,
+        prior_contract_sha256=old_sha,
+        prior_science_commit=a4,
+        archive_index_sha256="index",
+        terminal_review_sha256="terminal",
+        case_id=case["case_id"],
+        ordinal=1,
+        decision=dict(
+            case,
+            status="PASS_INDEPENDENT_CASE",
+            quality_band="ENGINEERING_BAND",
+            evidence_source="A4_HISTORICAL_REVIEW",
+        ),
+    )
+    fee = dict(
+        name="history-review",
+        account="independent",
+        flat_dispatch_fee=10,
+        row_fee=1,
+        previous_charged_seconds=0,
+        start=1,
+        end=3,
+        controller_peak_rss=1000,
+        verifier_sha256_before="verifier",
+        verifier_sha256_after="verifier",
+        exact_command_freeze_sha256="freeze",
+        raw_return_sha256="raw-exit",
+        raw_exit=0,
+        contract_sha256=custody.CONTRACT_SHA,
+        wall_seconds=2,
+        charged_seconds=13,
+    )
+    raw = dict(
+        exit=0,
+        wait_status=0,
+        interruption=None,
+        start=1.1,
+        end=2.9,
+        cwd=str(custody.REPO),
+        argv=[
+            str(custody.REPO / ".venv/bin/python"),
+            "-I",
+            "-B",
+            "/private/tmp/topolab-y-band-admin-a5/audit/independent_history.py",
+            head,
+        ],
+        stdout_sha256="history",
+        stderr_sha256="empty",
+        native_wait4_rss_bytes=1000,
+        peak_rss_bytes=1000,
+    )
+    index = {
+        "contract.json": {"sha256": old_sha},
+        "cases/case-1/review-candidate/stdout.json": {"sha256": "old-stdout"},
+        "cases/case-1/review-candidate/exit.json": {"sha256": "old-exit"},
+    }
+    ledger = dict(
+        id="old-a4",
+        status="CLOSED",
+        merged_commit=a4,
+        index_sha256="index",
+        terminal_review_sha256="terminal",
+        archived_cases=[dict(case, status="REJECT_FIRST_ATTEMPT_QUALITY")],
+    )
+    originals = {
+        "contract.json": contract,
+        "release.json": release,
+        "exact-merge-signoff.json": release,
+        "history-review.json": review,
+        "exact-command-freeze.json": {
+            "contract_sha256": custody.CONTRACT_SHA,
+            "merged_commit": head,
+            "control_scripts": {"audit/independent_history.py": "verifier"},
+        },
+        "independent-budget/history-review.return.json": fee,
+        "history-preflight/history-review.exit.json": raw,
+        "history-preflight/history-review.stdout": review,
+        "final-ledger.json": ledger,
+        "archive-index.json": {"files": index},
+    }
+    monkeypatch.setattr(custody, "control_pair", lambda root, name, sha: originals[name])
+    monkeypatch.setattr(custody, "paired_bytes", lambda *args: b"")
+    assert custody.first_case_history("release", head)["historical_review_sha256"] == "history"
+    review["decision"]["ratio"] = 1.0
+    with pytest.raises(ValueError, match="archived first-attempt"):
+        custody.first_case_history("release", head)
+    fee["charged_seconds"] = 3
+    with pytest.raises(ValueError, match="independent charge"):
+        custody.first_case_history("release", head)
+    fee["charged_seconds"] = 13
+    fee["verifier_sha256_after"] = "swapped verifier"
+    with pytest.raises(ValueError, match="historical reviewer source"):
+        custody.first_case_history("release", head)
+    fee["verifier_sha256_after"] = "verifier"
+    review.update(status="REQUIRE_FRESH_PAIR", reason="prefer a new observation", decision=None)
+    with pytest.raises(ValueError, match="already contains a verified decision"):
+        custody.first_case_history("release", head)
+    ledger["archived_cases"] = []
+    with pytest.raises(ValueError, match="typed historical ineligibility"):
+        custody.first_case_history("release", head)
+    review["ineligibility"] = {"kind": "INCOMPLETE_ARCHIVED_CASE", "missing_paths": []}
+    with pytest.raises(ValueError, match="does not substantiate"):
+        custody.first_case_history("release", head)
+
+
+def test_fresh_pair_needs_exact_evidence_of_a_different_frozen_problem(custody, monkeypatch):
+    case = {"fixture": 1}
+    monkeypatch.setattr(custody, "case_problem", lambda n: case)
+    frozen = custody.sha(b'{"fixture": 1}\n')
+    stored = custody.sha(b'{"fixture": 2}\n')
+    ledger = {"archived_cases": []}
+    index = {"cases/case-1/problem.json": {"sha256": stored}}
+    reason = {
+        "kind": "DIFFERENT_ARCHIVED_PROBLEM",
+        "archived_problem_sha256": stored,
+        "required_problem_sha256": frozen,
+    }
+    custody.verify_historical_ineligibility(reason, ledger, index)
+    index["cases/case-1/problem.json"]["sha256"] = frozen
+    with pytest.raises(ValueError, match="archived problem matches"):
+        custody.verify_historical_ineligibility(reason, ledger, index)
