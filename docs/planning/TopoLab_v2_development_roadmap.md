@@ -1,5 +1,7 @@
 # TopoLab v2 Development Roadmap
 
+The 18-case P/17 exposed comparison stopped at the public process-evidence gate. Formal query times, full-panel quality and the five-pair learned-initialization effect remain unmeasured. A5 and R5 retain their prior outcomes. The E1 contract is closed. [E1 terminal result](../validation/p17_y_midplane_exposed18_public_stop.md)
+
 The fixed P/17 y-midplane candidate passed the amended A5 quality gate on all three exposed cases. Both fresh mirror cases met the original target. The historical first case used the engineering band. Reproducible same-quality end-to-end acceleration remains open. [A5 result](../validation/p17_y_midplane_band_result.md)
 
 The independent full-domain audit rejected the fixed P/17 y-midplane candidate on `55c1b3e6`. Its first-attempt compliance ratio was 1.002155096442052, above 1.001. The controller dispatched 1 fresh uniform reference and 1 candidate. The independent reviewer accepted 1 reference and completed 1 case decision. The v2 same-quality end-to-end speed gate remains open. [A4 result](../validation/p17_y_midplane_reference_retry_result.md)
