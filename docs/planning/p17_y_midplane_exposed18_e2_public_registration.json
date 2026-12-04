@@ -1,0 +1,32 @@
+{
+  "attempt": "p17-y-midplane-exposed18-20261204-e2",
+  "contract_sha256": "76f42976df70502dbb1d91f52e80c456b3f96ea5b686425cba02fde1bf027605",
+  "per_stage": {
+    "budget_billed_seconds": 240,
+    "caller_margin_seconds": 12,
+    "full_clock": "first required request through complete original returned to caller",
+    "max_native_dispatches": 13,
+    "native_launch_surcharge_seconds": 10,
+    "native_work_deadline_seconds": 98,
+    "output_bytes_max_per_stream": 4194304,
+    "registered_dispatches": {
+      "caller": 1,
+      "denial_target": 1,
+      "denial_wrapper": 1,
+      "overrun_target": 1,
+      "overrun_wrapper": 1,
+      "positive_auditor": 1,
+      "positive_producer": 1,
+      "positive_row_workers": 5,
+      "restricted_denial_actor": 1
+    },
+    "rss_bytes_max_per_role": 4294967296
+  },
+  "previous_attempt_balance_carried": 0,
+  "retry_limit_per_stage": 1,
+  "scientific_dispatches_before_independent_exact_public_release": 0,
+  "stages": [
+    "candidate",
+    "exact"
+  ]
+}
