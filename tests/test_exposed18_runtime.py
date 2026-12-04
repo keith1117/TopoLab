@@ -126,7 +126,7 @@ def test_raw_b_gate_time_reaches_the_final_receiver(runtime_scripts, monkeypatch
     import p17_exposed18_receipts as proof
 
     c = {
-        "e2": {"independent_caller": "independent"},
+        "e3": {"independent_caller": "independent"},
         "acquisition": {"plan_sha256": "plan"},
         "input_version_id": "input",
     }
@@ -141,7 +141,7 @@ def test_raw_b_gate_time_reaches_the_final_receiver(runtime_scripts, monkeypatch
     monkeypatch.setattr(proof, "verified_b_prefix", lambda c, commit: prefix)
     gate = proof.gate_packet(c, commit, proof.B, prefix)
     original = dict(
-        gate, action="gate", role=proof.B, commit=commit, contract_sha256=proof.CONTRACT_SHA
+        gate, action="gate", role=proof.B, commit=commit, contract_sha256=proof.FORMAL_CONTRACT_SHA
     )
     monkeypatch.setattr(
         proof,
@@ -155,7 +155,7 @@ def test_raw_b_gate_time_reaches_the_final_receiver(runtime_scripts, monkeypatch
         action="gate",
         commit=commit,
         author="independent",
-        contract_sha256=proof.CONTRACT_SHA,
+        contract_sha256=proof.FORMAL_CONTRACT_SHA,
         terminal_ms=215000,
         received_ms=220000 + delta,
     )
@@ -179,14 +179,14 @@ def test_archive_recognizes_verified_exit_zero_but_late_gate(
     root = tmp_path.resolve()
     folder = root / "journal" / (proof.B + "-gate")
     folder.mkdir(parents=True)
-    c = {"e2": {"producer_caller": "producer", "independent_caller": "independent"}}
+    c = {"e3": {"producer_caller": "producer", "independent_caller": "independent"}}
     commit = "1" * 40
     binding = dict(
         role=proof.B,
         action="gate",
         author="independent",
         commit=commit,
-        contract_sha256=proof.CONTRACT_SHA,
+        contract_sha256=proof.FORMAL_CONTRACT_SHA,
     )
     proof.n.put(
         folder / "start.json",
@@ -228,15 +228,15 @@ const code=fs.readFileSync(process.argv[1],'utf8');
 async function exercise(role,extra,expectedStatus) {
     let now=1000, receipt=null;
     const delivered=[],files=[];
-    const dispatch=vm.runInNewContext(code+';e2Dispatch',{Date:{now:()=>now}});
-    const commit='a'.repeat(40), author='/root/e2_numerical';
+    const dispatch=vm.runInNewContext(code+';e3Dispatch',{Date:{now:()=>now}});
+    const commit='a'.repeat(40), author='/root/e3_independent';
     const packet={role,action:'gate',commit,contract_sha256:
-      '76f42976df70502dbb1d91f52e80c456b3f96ea5b686425cba02fde1bf027605',
+      'f46fc0113f4c6857d991599872569f57fff6e5b69f56f2d89d044fbdefb6c36b',
       status:role==='resource-preflight'?'PASS_PREFLIGHT_RSS_EXIT_EMPIRICAL':
                'COMPLETE_EXPOSED_C_NUMERICAL_REVIEW',
       preceding_terminal_ms:900, deadline_ms:1002,
       bound_status:'PENDING_NATIVE_GATE_RETURN_AND_CALLER_CLOCK',
-      helper_native_seconds:1,preceding_shared_native_seconds:1,preceding_helper_charges:2};
+      helper_native_ms:1000,preceding_shared_native_ms:1000,preceding_helper_charge_ms:2000};
     const tools={exec_command:async arg=>{
       if(arg.cmd.includes('p17_exposed18_journal.py')){
         if(arg.cmd.includes(' gate terminal ')) now=1002+extra;
@@ -322,3 +322,144 @@ def test_e2_public_admission_requires_the_exact_stage_and_all_control_dispatches
         else:
             with pytest.raises(ValueError, match="public original"):
                 proof.public_original(primary, "exact", head)
+
+
+@pytest.mark.parametrize("corruption", [None, "exit", "stage", "fee", "partial", "history"])
+def test_e3_formal_gate_reopens_the_actual_independent_return(
+    runtime_scripts, tmp_path, corruption
+):
+    import json
+    import shlex
+
+    import p17_exposed18_receipts as proof
+    from p17_exposed18_public_fees import fee_boundary_checks
+
+    c = json.loads(proof.FORMAL_CONTRACT.read_bytes())
+    evidence = tmp_path / "e3"
+    checkout = Path(c["e3"]["runtime_root"])
+    head = "3" * 40
+    stage = "exact"
+    author = c["e3"]["independent_caller"]
+
+    def put(name, obj):
+        raw = proof.n.canonical(obj)
+        for folder in (evidence, tmp_path / "e3-backup"):
+            folder.mkdir(exist_ok=True)
+            (folder / name).write_bytes(raw)
+        return proof.n.digest(raw)
+
+    args = dict(
+        cmd=shlex.join(
+            [
+                "exec",
+                "env",
+                *(f"{k}=1" for k in proof.n.THREADS),
+                str(checkout / ".venv/bin/python"),
+                "-I",
+                "-B",
+                str(checkout / "scripts/p17_exposed18_fee_release.py"),
+                stage,
+            ]
+        ),
+        workdir=str(checkout),
+        sandbox_permissions="require_escalated",
+    )
+    first, last, previous_fee = 10000, 12500, 15400
+    fee = last - first + 10000
+    binding = dict(
+        stage=stage, commit=head, contract_sha256=proof.FORMAL_CONTRACT_SHA, author=author
+    )
+    originals = {
+        s: dict(
+            original_sha256=c["predecessor"]["evidence_sha256"][f"public-{s}-original.json"],
+            controls=dict.fromkeys(
+                ("normal", "output-overrun", "group-denied"), {"accepted": True}
+            ),
+        )
+        for s in ("candidate", "exact")
+    }
+    report = dict(
+        binding,
+        status="PASS_PUBLIC_EXACT_REAL_ENTRY",
+        public_registration_sha256=proof.FORMAL_PUBLIC_REGISTRATION_SHA,
+        B1_plan_sha256=c["acquisition"]["plan_sha256"],
+        input_version_id=c["input_version_id"],
+        e2_fee_replay=dict(
+            total_fee_ms=336229,
+            stages=dict(
+                candidate=dict(fee_ms=156398),
+                exact=dict(fee_ms=179831, operator_binary64_hex="0x1.67a978d4fdf3cp+7"),
+            ),
+        ),
+        fee_boundaries=fee_boundary_checks(),
+        e2_originals=originals,
+        historical_independent_exit=1,
+        prior_unused_balance_carried_ms=0,
+        peak_rss_bytes=19000000,
+    )
+    if corruption == "stage":
+        report["stage"] = "candidate"
+    if corruption == "history":
+        originals["exact"]["original_sha256"] = "0" * 64
+    stdout = json.dumps(report)
+    raw_exit = 1 if corruption == "exit" else 0
+    row = dict(
+        method="exec_command",
+        args=args,
+        t=10001,
+        last=last,
+        result=dict(output=stdout, exit_code=raw_exit),
+    )
+    original_sha = put(
+        "public-exact-original.json",
+        dict(
+            binding,
+            start_ms=first,
+            return_ms=last,
+            exit_code=raw_exit,
+            chain=[row],
+            raw_combined_output=stdout if corruption != "partial" else stdout[:-1],
+        ),
+    )
+    put("public-exact-return-001.json", row)
+    put("public-exact-intent.json", dict(binding, start=first, request=args))
+    account_sha = put(
+        "public-exact-account.json",
+        dict(
+            binding,
+            status="PASS_PUBLIC",
+            start_ms=first,
+            observed_return_ms=last,
+            original_exit=raw_exit,
+            native_dispatches=1,
+            wall_ms=last - first,
+            fee_ms=fee + int(corruption == "fee"),
+            stage_cap_ms=240000,
+            combined_cap_ms=480000,
+            public_total_ms=fee + previous_fee,
+            original_sha256=original_sha,
+        ),
+    )
+    signed_sha = put(
+        "independent-public-exact.json",
+        dict(
+            report,
+            public_original_sha256=original_sha,
+            public_account_sha256=account_sha,
+            fresh_fee_ms=fee,
+            fresh_public_total_ms=fee + previous_fee,
+            original_exit=raw_exit,
+        ),
+    )
+    if corruption is not None:
+        with pytest.raises(ValueError):
+            proof.public_release_charge(
+                c, evidence, stage, head, previous_fee, original_sha, signed_sha
+            )
+    else:
+        assert (
+            proof.public_release_charge(
+                c, evidence, stage, head, previous_fee, original_sha, signed_sha
+            )
+            == fee
+        )

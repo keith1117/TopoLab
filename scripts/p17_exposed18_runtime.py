@@ -21,11 +21,11 @@ def start_record(role, action):
 
 def check_start(c, commit, role, action):
     header = start_record(role, action)
-    expected = c["e2"]["producer_caller" if role == P else "independent_caller"]
+    expected = c["e3"]["producer_caller" if role == P else "independent_caller"]
     n.require(
         header["author"] == expected
         and header["cwd"] == str(ROOT)
-        and header["contract_sha256"] == proof.CONTRACT_SHA
+        and header["contract_sha256"] == proof.FORMAL_CONTRACT_SHA
         and header["commit"] == commit
         and header["cmd"] == proof.request_cmd(role, action)
         and header["role"] == role
@@ -36,24 +36,24 @@ def check_start(c, commit, role, action):
 
 
 def budget_deadline(c, role, action):
-    now = time.time() * 1000
+    now_ms = time.time_ns() // 1000000
     if role == B:
         mark = start_record(B, "run")["first_ms"]
-        allowance = 170 - (now - mark) / 1000
+        allowance_ms = 170000 - (now_ms - mark)
     elif action == "run":
         mark = start_record(role, "run")["first_ms"]
-        allowance = c["roles"][role]["FULL_seconds"] - 419 - 10 - (now - mark) / 1000
+        allowance_ms = 1000 * (c["roles"][role]["FULL_seconds"] - 419 - 10) - (now_ms - mark)
     else:
-        shared = proof.shared_account(c, start_record(role, action)["commit"], now)
-        allowance = 240 - shared["charge_seconds"]
-    n.require(allowance > 0, "no budget for the registered operation")
-    return time.monotonic() + allowance
+        shared = proof.shared_account(c, start_record(role, action)["commit"], now_ms)
+        allowance_ms = 240000 - shared["charge_ms"]
+    n.require(allowance_ms > 0, "no budget for the registered operation")
+    return time.monotonic() + allowance_ms / 1000
 
 
 def storage(c):
     # The 12 GiB preregistered working-space minimum applies with room to retain two archives.
     free = {}
-    for path in (proof.OUTPUT, Path(c["e2"]["evidence_root"]), Path(c["e2"]["evidence_backup"])):
+    for path in (proof.OUTPUT, Path(c["e3"]["evidence_root"]), Path(c["e3"]["evidence_backup"])):
         dev = path.stat().st_dev
         free.setdefault(dev, [shutil.disk_usage(path).free, 0])
         free[dev][1] += c["scientific_available_bytes_min"]
@@ -88,7 +88,7 @@ def payload(c, commit, role, directory):
             {
                 "role": role,
                 "commit": commit,
-                "contract_sha256": proof.CONTRACT_SHA,
+                "contract_sha256": proof.FORMAL_CONTRACT_SHA,
                 "path": lease.path,
                 "state": lease.state,
             },
@@ -109,12 +109,12 @@ def payload(c, commit, role, directory):
                 import p17_exposed18_producer as producer
 
                 runner = arms.isolated_runner(
-                    directory / "rows", proof.CONTRACT_SHA, commit, deadline, writer=writer
+                    directory / "rows", proof.FORMAL_CONTRACT_SHA, commit, deadline, writer=writer
                 )
                 result = producer.produce(
                     c,
                     consumer,
-                    contract_sha256=proof.CONTRACT_SHA,
+                    contract_sha256=proof.FORMAL_CONTRACT_SHA,
                     checkpoint=checkpoint,
                     writer=writer,
                     role_root=directory,
@@ -127,7 +127,7 @@ def payload(c, commit, role, directory):
                 result = auditor.audit_panel(
                     c,
                     consumer,
-                    contract_sha256=proof.CONTRACT_SHA,
+                    contract_sha256=proof.FORMAL_CONTRACT_SHA,
                     checkpoint=checkpoint,
                     writer=writer,
                     producer_root=proof.controlled_root(P) / "rows",
@@ -146,7 +146,7 @@ def payload(c, commit, role, directory):
                     reader_path=lease.path,
                     state=lease.state,
                     failed_member=consumer.failure,
-                    contract_sha256=proof.CONTRACT_SHA,
+                    contract_sha256=proof.FORMAL_CONTRACT_SHA,
                 ),
             )
             raise
@@ -187,7 +187,12 @@ def child(role, action):
         )
         n.put(
             root / "quota.json",
-            {**result, "role": role, "commit": commit, "contract_sha256": proof.CONTRACT_SHA},
+            {
+                **result,
+                "role": role,
+                "commit": commit,
+                "contract_sha256": proof.FORMAL_CONTRACT_SHA,
+            },
         )
     elif action == "verify-child" and role == B:
         observation, raw, _, _, _ = proof.observed_payload(c, commit, B)
@@ -222,7 +227,7 @@ def child(role, action):
         raise ValueError("role/action not registered")
     return {
         **result,
-        "contract_sha256": proof.CONTRACT_SHA,
+        "contract_sha256": proof.FORMAL_CONTRACT_SHA,
         "commit": commit,
         "role": role,
         "action": outer_action,
@@ -251,7 +256,7 @@ def run(role, action):
                 dict(
                     role=role,
                     commit=commit,
-                    contract_sha256=proof.CONTRACT_SHA,
+                    contract_sha256=proof.FORMAL_CONTRACT_SHA,
                     quota_state="CONSUMED_BEFORE_PAYLOAD",
                 ),
             )
@@ -266,7 +271,7 @@ def run(role, action):
         raise ValueError("unregistered outer role action")
     if action == "run" and role in (P, A):
         proof.helper_return(c, commit, role, "reserve")
-        proof.shared_account(c, commit, time.time() * 1000)
+        proof.shared_account(c, commit, time.time_ns() // 1000000)
     directory = root / ("native" if action == "run" else action)
     directory.mkdir(mode=0o700)
     status = n.observe(
@@ -286,7 +291,7 @@ def run(role, action):
     inner = n.packet(directory / "stdout")
     n.require(
         inner["commit"] == commit
-        and inner["contract_sha256"] == proof.CONTRACT_SHA
+        and inner["contract_sha256"] == proof.FORMAL_CONTRACT_SHA
         and inner["role"] == role
         and inner["action"] == action,
         "inner original binding differs",
@@ -301,6 +306,7 @@ def run(role, action):
         **inner,
         "helper_native_sha256": n.digest(n.canonical(status)),
         "helper_native_seconds": status["end"] - status["start"],
+        "helper_native_ms": proof.native_duration_ms(status["end"] - status["start"]),
     }
 
 

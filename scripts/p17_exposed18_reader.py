@@ -24,7 +24,7 @@ class ExposedReader(r5.CheckedScientificInput):
         super().__init__(binding, contract, _authority=r5._SCIENCE_AUTHORITY)
 
     def _reader_identity(self):
-        return receipts.ATTEMPT
+        return receipts.FORMAL_ATTEMPT
 
     def _reader_source_digest(self):
         return n.digest(Path(__file__).read_bytes())
@@ -48,7 +48,9 @@ class ExposedReader(r5.CheckedScientificInput):
             not os.path.lexists(root.with_name(root.name + ".r5.cooperative-reader.lease")),
             "R5 reader unexpectedly held",
         )
-        return root.with_name(root.name + "." + receipts.ATTEMPT + ".cooperative-reader.lease")
+        return root.with_name(
+            root.name + "." + receipts.FORMAL_ATTEMPT + ".cooperative-reader.lease"
+        )
 
     def _reader_argv(self, action, role):
         n.require(
@@ -68,7 +70,7 @@ def grant(contract, commit, role):
     b = receipts.b_admission(contract, commit)
     n.require(
         b["source_main"] == commit
-        and b["scientific_contract_sha256"] == receipts.CONTRACT_SHA
+        and b["scientific_contract_sha256"] == receipts.FORMAL_CONTRACT_SHA
         and b["actual_final_verifier_exit_observed"] is True,
         "current B required before any scientific grant",
     )
@@ -114,8 +116,8 @@ def grant(contract, commit, role):
     bound.update(
         role_views={role: view},
         scientific_execution_identity=r5.IDENTITY,
-        scientific_contract_sha256=receipts.CONTRACT_SHA,
-        plan_sha256=receipts.CONTRACT_SHA,
+        scientific_contract_sha256=receipts.FORMAL_CONTRACT_SHA,
+        plan_sha256=receipts.FORMAL_CONTRACT_SHA,
         scientific_permissions={
             "producer" if role == receipts.P else "auditor": True,
             "reference_compatibility": True,
@@ -129,7 +131,7 @@ def grant(contract, commit, role):
 def acknowledge(contract, commit, role, actual):
     n.require(
         type(actual) is receipts.CheckedRoleReturn
-        and actual.contract_sha256 == receipts.CONTRACT_SHA
+        and actual.contract_sha256 == receipts.FORMAL_CONTRACT_SHA
         and actual.role == role
         and actual.commit == commit,
         "original same-role terminal required to release reader",
@@ -142,7 +144,7 @@ def acknowledge(contract, commit, role, actual):
         certificate._reader_root_identity(root)
         == pending["root_identity"]
         == certificate._binding["root_identity"]
-        and pending["execution_identity"] == receipts.ATTEMPT
+        and pending["execution_identity"] == receipts.FORMAL_ATTEMPT
         and pending["root"] == str(root)
         and pending["lease_path"] == str(path)
         and pending["version_id"] == history.VERSION

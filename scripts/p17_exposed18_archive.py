@@ -179,8 +179,8 @@ def public_capacity(work, registered_roots):
 
 def archive_run(source, primary, backup, token):
     if (
-        source.name != "topolab-exposed18-output-e2"
-        or token != "p17-y-midplane-exposed18-20261204-e2"
+        source.name != "topolab-exposed18-output-e3"
+        or token != "p17-y-midplane-exposed18-20261204-e3"
     ):
         raise ValueError("unregistered run or destination")
     if primary.name != token or backup != primary.with_name(token + "-backup"):
