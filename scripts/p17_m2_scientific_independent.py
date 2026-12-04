@@ -358,7 +358,7 @@ def _analysis(case, physical, budget, partition):
     )
 
 
-def _initialization(case, method, models, neighbors, budget):
+def _initialization(case, method, models, neighbors, budget, *, fixed_p=False):
     import numpy as np
     import torch
 
@@ -401,6 +401,9 @@ def _initialization(case, method, models, neighbors, budget):
     recipe = (
         "S" if route == "specialist" else "P" if family in ("H", "P-keep", "plain-P") else family
     )
+    if fixed_p:
+        require(family == "Y" and int(seed) in (17, 29, 43), "unregistered fixed-P method")
+        recipe = "P"
     model = models[(recipe, int(seed))]
     budget.before_operation("model_case_encodings")
     original = encode_case(case).input_tensor
@@ -463,7 +466,9 @@ def _check_initialization(case, attempt, raw, budget):
         )
 
 
-def audit_query(case, row, reference, *, models, neighbors, identities, budget=None):
+def audit_query(
+    case, row, reference, *, models, neighbors, identities, budget=None, terminal_receipts=None
+):
     """Recompute initialization and all retained candidate/fallback witnesses."""
     budget = AuditBudget() if budget is None else budget
     old = helper("p17_m2_independent_audit")
@@ -594,6 +599,13 @@ def audit_query(case, row, reference, *, models, neighbors, identities, budget=N
             )
             quality, terminal = solved["quality_passed"], legacy["result"]
         require(packet["succeeded"] is bool(quality), "attempt quality classification differs")
+        if terminal_receipts is not None:
+            terminal_receipts.append({
+                "method": selected_method,
+                "compliance": solved["compliance"],
+                "volume_error": solved["volume_error"],
+                "converged": terminal["converged"],
+            })
         return bool(quality), terminal
 
     attempt_ok, terminal = (False, None) if route == "reject" else inspect(attempt, method)

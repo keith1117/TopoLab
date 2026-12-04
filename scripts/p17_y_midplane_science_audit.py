@@ -126,7 +126,7 @@ def check_initial(case, row, old_raw=None):
     return design
 
 
-def verify_reduced(case, cand, output, initial):
+def verify_reduced(case, cand, output, initial, *, checked_sidecar=None):
     p = case.problem
     opt = p.optimization
     evidence = cand["raw_reduced"]
@@ -144,7 +144,10 @@ def verify_reduced(case, cand, output, initial):
     )
     path = output.with_suffix(output.suffix + ".density.f64le")
     require(evidence["path"] == path.name, "sidecar name")
-    data, sha = read(path, (360 + 1) * 3 * 1728 * 8)
+    if checked_sidecar is None:
+        data, sha = read(path, (360 + 1) * 3 * 1728 * 8)
+    else:
+        data, sha = checked_sidecar
     require(
         len(data) == evidence["bytes"] == len(trace) * 3 * 1728 * 8 and sha == evidence["sha256"],
         "complete per-step sidecar",

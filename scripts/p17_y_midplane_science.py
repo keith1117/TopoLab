@@ -186,8 +186,35 @@ def reduced_result(problem, initial, progress, packet, output):
 def compute(args, packet, progress):
     if any(os.environ.get(key) != "1" for key in ENV_THREADS):
         raise RuntimeError("native thread environment differs from R5")
-    import numpy as np
     import torch
+
+    from topolab.problem import TopologyProblem
+
+    torch.set_num_threads(1)
+    torch.set_num_interop_threads(8)
+    source = read_regular(args.problem, 64 * 1024)
+    packet["problem_sha256"] = hashlib.sha256(source).hexdigest()
+    problem = TopologyProblem.model_validate_json(source)
+
+    def load_model():
+        model, packet["parameter_sha256"] = load_p17(args.weights)
+        packet["weight_sha256"] = WEIGHT_SHA256
+        return model
+
+    compute_first(
+        problem,
+        packet,
+        progress,
+        role=args.role,
+        seed=17,
+        load_model=load_model,
+        output=args.output,
+    )
+
+
+def compute_first(problem, packet, progress, *, role, seed, load_model, output):
+    """A5 first attempt. This interface receives no reference or other row result."""
+    import numpy as np
 
     from topolab.b2_5_evaluation import _predict, _raw_uniform
     from topolab.b2_9_vector_load import encode_vector_load_case
@@ -196,28 +223,26 @@ def compute(args, packet, progress):
     from topolab.b4_terminal_preservation import select_terminal
     from topolab.baselines import BaselineMetrics, validate_refinement_quality
     from topolab.experiment import ExperimentCase, project_design_density
-    from topolab.problem import TopologyProblem, solve_problem
+    from topolab.problem import solve_problem
     from topolab.y_midplane import project_y_density, uses_y_midplane
 
-    torch.set_num_threads(1)
-    torch.set_num_interop_threads(8)
-    source = read_regular(args.problem, 64 * 1024)
-    packet["problem_sha256"] = hashlib.sha256(source).hexdigest()
-    problem = TopologyProblem.model_validate_json(source)
     opt = problem.optimization
     if (opt.max_iterations, opt.convergence_tolerance, opt.penalty) != (360, 0.01, 3):
         raise ValueError("invalid fixed R5 p3/.01/360 settings")
     if problem.initial_density is not None:
         raise ValueError("problem file may not supply a candidate initial state")
     case = ExperimentCase.from_problem(problem)
-    reduced = args.role == "candidate" and uses_y_midplane(problem)
-    if args.role == "reference":
-        branch = "uniform"
+    if role not in ("candidate", "reference", "half-uniform"):
+        raise ValueError("unknown scientific role")
+    reduced = role != "reference" and uses_y_midplane(problem)
+    if role == "half-uniform" and not reduced:
+        raise ValueError("half-uniform requested for an ineligible physical case")
+    if role in ("reference", "half-uniform"):
+        branch = "y_midplane" if reduced else "uniform"
         raw = _raw_uniform(case)
     else:
-        branch = "y_midplane" if reduced else "P-keep/17"
-        model, packet["parameter_sha256"] = load_p17(args.weights)
-        packet["weight_sha256"] = WEIGHT_SHA256
+        branch = "y_midplane" if reduced else f"P-keep/{seed}"
+        model = load_model()
         raw = _predict(case, model, encoder=encode_vector_load_case)
     projected = project_design_density(case, raw)
     initial = projected.design_density
@@ -234,7 +259,7 @@ def compute(args, packet, progress):
     }
     progress("initialization_complete", branch=branch)
     if reduced:
-        result = reduced_result(problem, initial, progress, packet, args.output)
+        result = reduced_result(problem, initial, progress, packet, output)
     else:
         seeded = problem.model_copy(update={"initial_density": tuple(initial.tolist())})
         result = solve_problem(
@@ -248,7 +273,7 @@ def compute(args, packet, progress):
                 volume=s.volume_fraction,
             ),
         )
-        if branch == "P-keep/17":
+        if role == "candidate":
             before = result
             after = polish(case, before, lambda: progress("polish_checkpoint"))
             choice = select_terminal(case, before, after)
@@ -263,8 +288,8 @@ def compute(args, packet, progress):
     # Local failure of the original stop/volume certificate triggers the fallback stop.
     volume_error = abs(float(np.mean(result.physical_density)) - opt.volume_fraction)
     if not result.converged or volume_error > 0.005:
-        packet["fallback_triggered"] = args.role == "candidate"
-        packet["outcome"] = "FALLBACK_TRIGGERED" if args.role == "candidate" else "INDETERMINATE"
+        packet["fallback_triggered"] = role != "reference"
+        packet["outcome"] = "FALLBACK_TRIGGERED" if role != "reference" else "INDETERMINATE"
         packet["error"] = {"converged": result.converged, "volume_error": volume_error}
         return
     if reduced:
