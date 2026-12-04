@@ -1,5 +1,7 @@
 # TopoLab v2 Development Roadmap
 
+E2 established both public observer controls on the exact protected commit. Independent fee verification stopped formal admission. The complete 18-case workload and the five same-solver learning comparisons remain unmeasured, so reproducible same-quality end-to-end acceleration remains open. The E2 retry is consumed. [E2 terminal report](../validation/p17_y_midplane_exposed18_e2_public_review_stop.md)
+
 The 18-case P/17 exposed comparison stopped at the public process-evidence gate. Formal query times, full-panel quality and the five-pair learned-initialization effect remain unmeasured. A5 and R5 retain their prior outcomes. The E1 contract is closed. [E1 terminal result](../validation/p17_y_midplane_exposed18_public_stop.md)
 
 The fixed P/17 y-midplane candidate passed the amended A5 quality gate on all three exposed cases. Both fresh mirror cases met the original target. The historical first case used the engineering band. Reproducible same-quality end-to-end acceleration remains open. [A5 result](../validation/p17_y_midplane_band_result.md)

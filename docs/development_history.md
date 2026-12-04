@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-04 UTC — Repaired P/17 observer passed its public controls and independent fee check stopped admission
+
+Both public suites retained complete native exits and measured stderr above 4 MiB. The registered exact reviewer exited 1 on the decimal representation of a 179.831-second fee. A supplemental replay reproduced the stored binary64 bits. E2 closed with zero B/C dispatches. [Terminal report](validation/p17_y_midplane_exposed18_e2_public_review_stop.md)
+
 ## 2026-12-03 UTC — P/17 full-panel public process stop
 
 The registered complete comparison stopped during the public stderr-overrun control. Seven positive synthetic rows received independent review. E1 billed 113.826 seconds and opened zero scientific leases. The candidate software and original returns are sealed in both evidence roots. [E1 terminal result](validation/p17_y_midplane_exposed18_public_stop.md)

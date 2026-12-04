@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-04 UTC.** The E2 observer returned complete candidate and exact-commit public controls. The registered exact independent checker exited 1 while comparing the saved binary64 fee with the exact millisecond fee. Formal B and C had zero dispatches. Both scientific verdicts remain indeterminate. E2 charged 336.229 seconds, bringing the known floor to 468,974.6507508311 billed seconds plus historical unpriced costs. [E2 terminal report and accounts](validation/p17_y_midplane_exposed18_e2_public_review_stop.md)
+
 **2026-12-03 UTC.** The fixed P/17 18-case panel stopped during the candidate public oversized-output control. Both positive public roles exited 0. Process-group cleanup returned a permission error and the enclosing caller exited 1. Formal B and C had zero dispatches. Both speed decisions and the 29/43 comparison remain unmeasured. The known floor is 468,638.421751 billed seconds plus historical unpriced costs. [E1 terminal report and closed accounts](validation/p17_y_midplane_exposed18_public_stop.md)
 
 **2026-12-03 UTC.** The fixed P/17 y-midplane candidate passed the amended A5 quality gate on all three exposed cases. Both fresh mirror cases met the original target. The historical first case used the engineering band. [A5 terminal report](validation/p17_y_midplane_band_result.md)
