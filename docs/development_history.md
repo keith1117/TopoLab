@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-04 UTC — Fixed P/17 completed the 18-case exposed comparison
+
+Independent release reproduced the E2 fee in integer milliseconds. B passed and C completed 18 fresh references, 401 timed queries and 419 row audits. The complete method missed small-grid speed and the physics-heuristic comparison. Matched half-domain learning passed with 6.623 s saved. Both leases were released and the two archives verified. [E3 results and accounts](validation/p17_y_midplane_exposed18_e3_result.md)
+
 ## 2026-12-04 UTC — Repaired P/17 observer passed its public controls and independent fee check stopped admission
 
 Both public suites retained complete native exits and measured stderr above 4 MiB. The registered exact reviewer exited 1 on the decimal representation of a 179.831-second fee. A supplemental replay reproduced the stored binary64 bits. E2 closed with zero B/C dispatches. [Terminal report](validation/p17_y_midplane_exposed18_e2_public_review_stop.md)
