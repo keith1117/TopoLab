@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import time
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,9 +46,9 @@ def first_platform_stop(output, c, commit):
             binding = dict(
                 role=role,
                 action=action,
-                contract_sha256=proof.CONTRACT_SHA,
+                contract_sha256=proof.FORMAL_CONTRACT_SHA,
                 commit=commit,
-                author=c["e2"]["producer_caller" if role == proof.P else "independent_caller"],
+                author=c["e3"]["producer_caller" if role == proof.P else "independent_caller"],
             )
             native.require(
                 all(header.get(k) == v for k, v in binding.items())
@@ -109,12 +110,10 @@ def first_platform_stop(output, c, commit):
                     bad_native = (
                         role == proof.A
                         and max(
-                            row["preceding_shared_native_seconds"]
-                            + row["helper_native_seconds"]
-                            + 14,
-                            row["preceding_helper_charges"] + 10,
+                            row["preceding_shared_native_ms"] + row["helper_native_ms"] + 14000,
+                            row["preceding_helper_charge_ms"] + 10000,
                         )
-                        > 240
+                        > 240000
                     )
                     native.require(
                         rec["terminal_ms"] == arrived
@@ -144,17 +143,12 @@ def first_platform_stop(output, c, commit):
     return min(failures)
 
 
-def public_charge(root, stage):
-    receipt = proof.pair(root, f"public-{stage}-original.json")
-    return proof.public_original(root, stage, receipt["commit"])
-
-
 def existing_lease(c, output):
     starts = list(output.glob("roles/*/lease-acquired.json"))
     issued = list(output.glob("roles/*/*lease*.json"))
     # The cooperative lease is an E1 control object, separate from source members.
     source = Path(c["acquisition"]["content_root"])
-    lease = source.with_name(source.name + "." + proof.ATTEMPT + ".cooperative-reader.lease")
+    lease = source.with_name(source.name + "." + proof.FORMAL_ATTEMPT + ".cooperative-reader.lease")
     if not issued and not any(
         (output / "journal" / (r + "-run")).exists() for r in (proof.P, proof.A)
     ):
@@ -168,7 +162,7 @@ def existing_lease(c, output):
         }
     returned = list(output.glob("roles/*/ack/exit.json"))
     return {
-        "state": "RELEASED" if returned and issued else "NO_ACTIVE_E2_LEASE",
+        "state": "RELEASED" if returned and issued else "NO_ACTIVE_E3_LEASE",
         "observed_open_records": len(starts),
         "observed_role_records": len(issued),
         "observed_ack_records": len(returned),
@@ -267,15 +261,15 @@ def archive_controls(roots, active):
 
 def close(mode):
     if mode == "stop":
-        raw = native.read(proof.CONTRACT)
-        native.require(native.digest(raw) == proof.CONTRACT_SHA, "forensic contract differs")
+        raw = native.read(proof.FORMAL_CONTRACT)
+        native.require(native.digest(raw) == proof.FORMAL_CONTRACT_SHA, "forensic contract differs")
         c = json.loads(raw)
         commit = proof.git("rev-parse", "HEAD").decode().strip()
     else:
         c = proof.frozen()
         commit = proof.release(c)
     output = proof.OUTPUT
-    roots = tuple(Path(c["e2"][key]) for key in ("evidence_root", "evidence_backup"))
+    roots = tuple(Path(c["e3"][key]) for key in ("evidence_root", "evidence_backup"))
     opened = proof.pair(roots[0], "ledger-open.json")
     if mode == "complete":
         decision = proof.terminal(c, commit)
@@ -297,11 +291,24 @@ def close(mode):
         status = "STOP_PROCESS"
     else:
         raise ValueError("unregistered terminal classification")
-    native.require(returned_ms <= time.time() * 1000, "invalid platform endpoint")
-    caps = c["caps_seconds"]
-    charged = {k: 0.0 for k in caps}
-    for phase in ("candidate", "exact"):
-        charged["public_" + phase + "_actual"] = public_charge(roots[0], phase)
+    native.require(
+        type(returned_ms) is int and returned_ms <= time.time_ns() // 1000000,
+        "invalid platform endpoint",
+    )
+    caps = c["fee_verification"]["cap_ms"]
+    native.require(
+        opened["caps_ms"] == caps
+        and all(type(v) is int for v in caps.values())
+        and all(opened["opening_charge_ms"][k] == 0 for k in caps),
+        "opening balances or integer caps differ",
+    )
+    charged = dict.fromkeys(caps, 0)
+    rel = proof.pair(roots[0], "release.json")
+    native.require(
+        rel["commit"] == commit and rel["contract_sha256"] == proof.FORMAL_CONTRACT_SHA,
+        "public charge release differs",
+    )
+    charged.update(proof.public_accounts(c, roots[0], rel))
     journal = output / "journal"
     charged["B_FULL"] = caps["B_FULL"]
     c_started = (journal / (proof.P + "-reserve")).is_dir()
@@ -311,19 +318,22 @@ def close(mode):
     for role, name in ((proof.P, "C_producer_FULL"), (proof.A, "C_independent_FULL")):
         if (output / "roles" / role / "quota.json").exists():
             charged[name] = caps[name]
-    inventory = archive_run(output, *roots, proof.ATTEMPT)
+    inventory = archive_run(output, *roots, proof.FORMAL_ATTEMPT)
     lease = existing_lease(c, output)
     if mode == "complete":
         native.require(lease["state"] == "RELEASED", "missing successful E1 lease release")
     ledger = {
-        "attempt": proof.ATTEMPT,
+        "attempt": proof.FORMAL_ATTEMPT,
         "commit": commit,
-        "contract_sha256": proof.CONTRACT_SHA,
-        "accounts": charged,
-        "caps": caps,
-        "unused_closed": {k: caps[k] - v for k, v in charged.items()},
-        "known_floor": opened["known_start"] + sum(charged.values()),
-        "historical_unpriced": opened["historical_unpriced"],
+        "contract_sha256": proof.FORMAL_CONTRACT_SHA,
+        "charged_ms": charged,
+        "caps_ms": caps,
+        "current_charge_ms": sum(charged.values()),
+        "unused_closed_ms": {k: caps[k] - v for k, v in charged.items()},
+        "exact_known_floor_decimal_seconds": str(
+            Decimal(opened["known_start_decimal_seconds"]) + Decimal(sum(charged.values())) / 1000
+        ),
+        "historical_unpriced": opened["unpriced"],
         "lease": lease,
         "progress": progress,
         "original_return_ms": returned_ms,
@@ -342,7 +352,7 @@ def close(mode):
         {
             "status": status,
             "commit": commit,
-            "contract_sha256": proof.CONTRACT_SHA,
+            "contract_sha256": proof.FORMAL_CONTRACT_SHA,
             "ledger_sha256": ledger_sha,
             "independent_outcome_sha256": decision_sha,
             "first_error": first,
@@ -354,13 +364,14 @@ def close(mode):
     )
     controls = archive_controls(roots, inventory["archive_tree"])
     control_sha = pair_record(roots, "formal-control-index.json", controls)
-    elapsed = time.time() - returned_ms / 1000
+    elapsed_ms = time.time_ns() // 1000000 - returned_ms
     return {
         "status": "PASS_ARCHIVE"
-        if not c_started or elapsed <= caps["C_archive_FULL"]
+        if not c_started or elapsed_ms <= caps["C_archive_FULL"]
         else "STOP_ARCHIVE_CLOCK",
         "original_return_ms": returned_ms,
-        "through_verified_last_control_seconds": elapsed,
+        "through_verified_last_control_ms": elapsed_ms,
+        "through_verified_last_control_seconds": elapsed_ms / 1000,
         "ledger_sha256": ledger_sha,
         "formal_result_status": status,
         "control_index_sha256": control_sha,

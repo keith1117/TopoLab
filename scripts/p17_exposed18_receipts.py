@@ -21,7 +21,16 @@ B = "resource-preflight"
 P = "scientific-producer"
 A = "scientific-auditor"
 ROLES = (B, P, A)
-OUTPUT = Path("/private/tmp/topolab-exposed18-output-e2")
+# The archived E2 public lane still imports the names above. The formal entry only
+# admits the new session below.
+FORMAL_CONTRACT = ROOT / "docs/planning/p17_y_midplane_exposed18_e3_contract.json"
+FORMAL_CONTRACT_SHA = "f46fc0113f4c6857d991599872569f57fff6e5b69f56f2d89d044fbdefb6c36b"
+FORMAL_PUBLIC_REGISTRATION = (
+    ROOT / "docs/planning/p17_y_midplane_exposed18_e3_public_registration.json"
+)
+FORMAL_PUBLIC_REGISTRATION_SHA = "e88c08d69e2d0dd9a2e2b6df5458f8230426a24cf0f2386ed91e7640e0a4da8a"
+FORMAL_ATTEMPT = "p17-y-midplane-exposed18-20261204-e3"
+OUTPUT = Path("/private/tmp/topolab-exposed18-output-e3")
 ENTRY = ROOT / "scripts/p17_exposed18_runtime.py"
 
 
@@ -106,15 +115,24 @@ def public_original(evidence, stage, commit):
     return seconds + limits["native_launch_surcharge_seconds"] * count
 
 
+def native_duration_ms(seconds):
+    """Budget a sub-millisecond native interval upward, retaining the original separately."""
+    n.require(
+        type(seconds) in (int, float) and math.isfinite(seconds) and seconds >= 0,
+        "invalid native interval",
+    )
+    return math.ceil(seconds * 1000)
+
+
 def frozen():
     import p17_m2_scientific_orchestration as old
 
-    raw = n.read(CONTRACT, 8 * 1024**2)
+    raw = n.read(FORMAL_CONTRACT, 8 * 1024**2)
     c = json.loads(raw)
     n.require(
-        n.digest(raw) == CONTRACT_SHA
-        and c["attempt_id"] == ATTEMPT
-        and Path.cwd() == ROOT == Path(c["e2"]["runtime_root"])
+        n.digest(raw) == FORMAL_CONTRACT_SHA
+        and c["attempt_id"] == FORMAL_ATTEMPT
+        and Path.cwd() == ROOT == Path(c["e3"]["runtime_root"])
         and platform.system() == "Darwin"
         and platform.machine() == "arm64"
         and subprocess.check_output(
@@ -127,41 +145,228 @@ def frozen():
     return c
 
 
+def public_release_transcript(evidence, stage, checkout, original, intent):
+    """Reconstruct the independent stdout and caller wall milliseconds from all chunks."""
+    chain = original["chain"]
+    n.require(isinstance(chain, list) and 1 <= len(chain) <= 4096, "incomplete public transcript")
+    words = [
+        "exec",
+        "env",
+        *(f"{k}=1" for k in n.THREADS),
+        str(checkout / ".venv/bin/python"),
+        "-I",
+        "-B",
+        str(checkout / "scripts/p17_exposed18_fee_release.py"),
+        stage,
+    ]
+    start = original["start_ms"]
+    n.require(type(start) is int and start >= 0 and start == intent["start"], "public start clock")
+    session = None
+    previous = start
+    chunks = []
+    for i, row in enumerate(chain):
+        args, result = row["args"], row["result"]
+        n.require(
+            row == pair(evidence, f"public-{stage}-return-{i + 1:03}.json")
+            and type(row["t"]) is int
+            and type(row["last"]) is int
+            and previous <= row["t"] <= row["last"],
+            "public original chunk or clock differs",
+        )
+        if i == 0:
+            n.require(
+                row["method"] == "exec_command"
+                and args == intent["request"]
+                and args["cmd"] == shlex.join(words)
+                and args["workdir"] == str(checkout)
+                and args["sandbox_permissions"] == "require_escalated",
+                "unregistered public verifier command or checkout",
+            )
+        else:
+            n.require(
+                row["method"] == "write_stdin"
+                and type(args["session_id"]) is int
+                and args["session_id"] == session
+                and args["chars"] == "",
+                "public verifier poll differs",
+            )
+        if i == len(chain) - 1:
+            n.require(
+                type(result.get("exit_code")) is int
+                and result["exit_code"] == 0
+                and result.get("session_id") is None,
+                "required independent original exit 0 missing",
+            )
+        else:
+            next_session = result.get("session_id")
+            n.require(
+                result.get("exit_code") is None
+                and type(next_session) is int
+                and (session is None or session == next_session),
+                "invalid public session",
+            )
+            session = next_session
+        previous = row["last"]
+        chunks.append(result["output"])
+    raw = "".join(chunks)
+    n.require(
+        type(original["exit_code"]) is int
+        and original["exit_code"] == 0
+        and type(original["return_ms"]) is int
+        and original["return_ms"] == previous
+        and raw == original["raw_combined_output"],
+        "public exit, caller end or complete stdout differs",
+    )
+    return json.loads(raw), previous - start
+
+
+def public_release_charge(c, evidence, stage, commit, preceding_ms, original_sha, sign_sha):
+    from p17_exposed18_public_fees import verify_public_total, verify_stage_fee
+
+    prefix = "public-" + stage
+    signed = pair(evidence, f"independent-public-{stage}.json", sign_sha)
+    original = pair(evidence, prefix + "-original.json", original_sha)
+    account = pair(evidence, prefix + "-account.json", signed["public_account_sha256"])
+    intent = pair(evidence, prefix + "-intent.json")
+    checkout = (
+        Path(c["e3"]["runtime_root"])
+        if stage == "exact"
+        else Path("/private/tmp/topolab-exposed18-dev-e3")
+    )
+    report, wall_ms = public_release_transcript(evidence, stage, checkout, original, intent)
+    author = c["e3"]["independent_caller"]
+    binding = dict(stage=stage, commit=commit, contract_sha256=FORMAL_CONTRACT_SHA, author=author)
+    boundaries = report["fee_boundaries"]
+    n.require(
+        all(
+            all(record[k] == v for k, v in binding.items())
+            for record in (original, intent, account, report)
+        )
+        and report["status"] == f"PASS_PUBLIC_{stage.upper()}_REAL_ENTRY"
+        and report["B1_plan_sha256"] == c["acquisition"]["plan_sha256"]
+        and report["input_version_id"] == c["input_version_id"]
+        and report["public_registration_sha256"] == FORMAL_PUBLIC_REGISTRATION_SHA
+        and report["e2_fee_replay"]["total_fee_ms"] == 336229
+        and report["e2_fee_replay"]["stages"]["candidate"]["fee_ms"] == 156398
+        and report["e2_fee_replay"]["stages"]["exact"]["fee_ms"] == 179831
+        and report["e2_fee_replay"]["stages"]["exact"]["operator_binary64_hex"]
+        == "0x1.67a978d4fdf3cp+7"
+        and all(
+            report["e2_originals"][prior]["original_sha256"]
+            == c["predecessor"]["evidence_sha256"][f"public-{prior}-original.json"]
+            and set(report["e2_originals"][prior]["controls"])
+            == {"normal", "output-overrun", "group-denied"}
+            for prior in ("candidate", "exact")
+        )
+        and boundaries["e2_exact_integer"] == {"decision": "ACCEPT", "fee_ms": 179831}
+        and boundaries["stage_at_cap"] == {"decision": "ACCEPT", "fee_ms": 240000}
+        and all(
+            boundaries[name]["decision"] == "REJECT" and boundaries[name]["recorded_ms"] == value
+            for name, value in (
+                ("stage_above_cap", 240001),
+                ("ledger_plus_one_ms", 179832),
+                ("ledger_minus_one_ms", 179830),
+            )
+        )
+        and boundaries["public_total_at_cap_ms"] == 480000
+        and report["historical_independent_exit"] == 1
+        and report["prior_unused_balance_carried_ms"] == 0
+        and 0 < report["peak_rss_bytes"] <= n.LIMIT,
+        "public review bindings, historical evidence or fees differ",
+    )
+    plan = c["fee_verification"]
+    cap_ms = plan["cap_ms"]["public_" + stage + "_actual"]
+    fee_ms = verify_stage_fee(
+        original["start_ms"],
+        original["return_ms"],
+        1,
+        plan["native_launch_ms"],
+        account["fee_ms"],
+        cap_ms,
+    )
+    total_ms = verify_public_total(
+        (preceding_ms, fee_ms), account["public_total_ms"], plan["public_combined_cap_ms"]
+    )
+    measures = dict(
+        start_ms=original["start_ms"],
+        observed_return_ms=original["return_ms"],
+        original_exit=0,
+        native_dispatches=1,
+        wall_ms=wall_ms,
+        fee_ms=fee_ms,
+        stage_cap_ms=cap_ms,
+        combined_cap_ms=plan["public_combined_cap_ms"],
+        public_total_ms=total_ms,
+    )
+    n.require(
+        all(type(account[k]) is int and account[k] == v for k, v in measures.items())
+        and fee_ms <= cap_ms
+        and total_ms <= plan["public_combined_cap_ms"]
+        and account["status"] == "PASS_PUBLIC"
+        and account["original_sha256"] == original_sha
+        and signed
+        == dict(
+            report,
+            public_original_sha256=original_sha,
+            public_account_sha256=signed["public_account_sha256"],
+            fresh_fee_ms=fee_ms,
+            fresh_public_total_ms=total_ms,
+            original_exit=0,
+        ),
+        "public original, signed report or integer fee differs",
+    )
+    return fee_ms
+
+
+def public_accounts(c, evidence, rel):
+    candidate = public_release_charge(
+        c,
+        evidence,
+        "candidate",
+        rel["pr_head"],
+        0,
+        rel["candidate_original_sha256"],
+        rel["candidate_independent_sha256"],
+    )
+    exact = public_release_charge(
+        c,
+        evidence,
+        "exact",
+        rel["commit"],
+        candidate,
+        rel["public_original_sha256"],
+        rel["independent_public_sha256"],
+    )
+    return {"public_candidate_actual": candidate, "public_exact_actual": exact}
+
+
 def release(c):
     from p17_y_midplane_inputs import verify_ci
 
-    evidence = Path(c["e2"]["evidence_root"])
+    evidence = Path(c["e3"]["evidence_root"])
     rel = pair(evidence, "release.json")
     commit = git("rev-parse", "HEAD").decode().strip()
     n.require(
         rel["status"] == "PASS_EXACT_MERGE_REAL_ENTRY"
         and rel["commit"] == commit
-        and rel["contract_sha256"] == CONTRACT_SHA
-        and rel["public_registration_sha256"] == PUBLIC_REGISTRATION_SHA
-        and git("rev-parse", "HEAD^").decode().strip() == c["e2"]["release_parent"]
+        and rel["contract_sha256"] == FORMAL_CONTRACT_SHA
+        and rel["author"] == c["e3"]["independent_caller"]
+        and rel["B1_plan_sha256"] == c["acquisition"]["plan_sha256"]
+        and rel["input_version_id"] == c["input_version_id"]
+        and rel["public_registration_sha256"] == FORMAL_PUBLIC_REGISTRATION_SHA
+        and n.digest(n.read(FORMAL_PUBLIC_REGISTRATION)) == FORMAL_PUBLIC_REGISTRATION_SHA
+        and git("rev-parse", "HEAD^").decode().strip() == c["e3"]["release_parent"]
         and not git("status", "--porcelain", "--untracked-files=no")
         and not git("ls-files", "--others", "--exclude-standard", "--", "scripts", "src"),
         "exact protected checkout release or source differs",
     )
+    pair(evidence, "contract.json", FORMAL_CONTRACT_SHA)
+    pair(evidence, "public-registration.json", FORMAL_PUBLIC_REGISTRATION_SHA)
     pr = pair(evidence, "pr-checks.json", rel["pr_checks_sha256"])
     main = pair(evidence, "main-checks.json", rel["main_checks_sha256"])
     verify_ci(pr, main, commit)
     n.require(rel["pr_head"] == pr["pr_head"], "protected PR head differs")
-    independent = pair(evidence, "independent-public-exact.json", rel["independent_public_sha256"])
-    pair(evidence, "public-exact-original.json", rel["public_original_sha256"])
-    public_original(evidence, "candidate", rel["pr_head"])
-    public_original(evidence, "exact", commit)
-    n.require(
-        independent["status"] == "PASS_PUBLIC_EXACT_REAL_ENTRY"
-        and independent["contract_sha256"] == CONTRACT_SHA
-        and independent["commit"] == commit
-        and independent["author"] == c["e2"]["independent_caller"]
-        and independent["B1_plan_sha256"] == c["acquisition"]["plan_sha256"]
-        and independent["input_version_id"] == c["input_version_id"]
-        and independent["public_registration_sha256"] == PUBLIC_REGISTRATION_SHA
-        and independent["public_original_sha256"] == rel["public_original_sha256"],
-        "exact-merge independent public receipt differs",
-    )
+    public_accounts(c, evidence, rel)
     return commit
 
 
@@ -175,9 +380,11 @@ def original(role, action, c, commit):
     name = role + "-" + action
     d = OUTPUT / "journal" / name
     header = n.packet(d / "start.json")
-    author = c["e2"]["producer_caller" if role == P else "independent_caller"]
+    author = c["e3"]["producer_caller" if role == P else "independent_caller"]
     n.require(
-        header["contract_sha256"] == CONTRACT_SHA
+        header["contract_sha256"] == FORMAL_CONTRACT_SHA
+        and type(header["first_ms"]) is int
+        and header["first_ms"] >= 0
         and header["commit"] == commit
         and header["author"] == author
         and header["role"] == role
@@ -197,7 +404,8 @@ def original(role, action, c, commit):
         chain.update(n.canonical(req))
         chain.update(n.canonical(row))
         n.require(
-            row["requested_ms"] >= req["ms"] >= last_ms
+            all(type(v) is int for v in (row["requested_ms"], req["ms"], row["returned_ms"]))
+            and row["requested_ms"] >= req["ms"] >= last_ms
             and row["returned_ms"] >= row["requested_ms"]
             and row["tool"] == req["tool"]
             and row["arguments"] == req["arguments"],
@@ -247,7 +455,7 @@ def original(role, action, c, commit):
     n.require(
         packet["role"] == role
         and packet["action"] == action
-        and packet["contract_sha256"] == CONTRACT_SHA
+        and packet["contract_sha256"] == FORMAL_CONTRACT_SHA
         and packet["commit"] == commit,
         "original caller stdout binding differs",
     )
@@ -332,7 +540,7 @@ def observed_payload(c, commit, role):
     n.require(
         n.digest(raw) == written["result_sha256"] == original_return["result_sha256"]
         and written["commit"] == commit
-        and written["contract_sha256"] == CONTRACT_SHA
+        and written["contract_sha256"] == FORMAL_CONTRACT_SHA
         and written["role"] == role,
         "native return bytes differ",
     )
@@ -352,21 +560,23 @@ def verified_b_prefix(c, commit):
         and 0 < review["verifier_self_rss"] <= n.LIMIT,
         "independently observed B terminal differs",
     )
-    wall = (end - start) / 1000
+    wall_ms = end - start
     peaks = b_cases(controlled_root(B))
     n.require(
-        0 <= wall <= 170 and len(peaks) == 3,
+        0 <= wall_ms <= 170000 and len(peaks) == 3,
         "B full caller clock or fixture failure",
     )
     return dict(
         status=review["status"],
-        scientific_contract_sha256=CONTRACT_SHA,
+        scientific_contract_sha256=FORMAL_CONTRACT_SHA,
         source_main=commit,
         input_version=c["input_version_id"],
         b_caller_start_ms=start,
         b_caller_end_ms=end,
-        whole_wall_seconds=wall,
-        known_complete_charge_seconds=wall + 10,
+        whole_wall_ms=wall_ms,
+        known_complete_charge_ms=wall_ms + 10000,
+        whole_wall_seconds=wall_ms / 1000,
+        known_complete_charge_seconds=(wall_ms + 10000) / 1000,
         FULL_charged_seconds=180,
         raw_sha256=n.digest(stdout),
         actual_final_verifier_exit_observed=True,
@@ -405,8 +615,8 @@ def gate_packet(c, commit, role, prefix=None):
         preceding_original_sha256=checked["final_original_sha256"],
         replay_sha256=n.digest(n.canonical(checked)),
         decision_sha256=n.digest(n.canonical(checked["decision"])),
-        preceding_shared_native_seconds=shared["shared_native_seconds"],
-        preceding_helper_charges=shared["helper_charges"],
+        preceding_shared_native_ms=shared["shared_native_ms"],
+        preceding_helper_charge_ms=shared["helper_charge_ms"],
     )
 
 
@@ -421,9 +631,9 @@ def actual_gate(c, commit, role, prefix):
     n.require(
         settlement["role"] == role
         and settlement["action"] == "gate"
-        and settlement["author"] == c["e2"]["independent_caller"]
+        and settlement["author"] == c["e3"]["independent_caller"]
         and settlement["commit"] == commit
-        and settlement["contract_sha256"] == CONTRACT_SHA
+        and settlement["contract_sha256"] == FORMAL_CONTRACT_SHA
         and settlement["original"] == row
         and settlement["terminal_ms"] == returned
         and type(settlement["received_ms"]) is int
@@ -432,10 +642,10 @@ def actual_gate(c, commit, role, prefix):
         and (
             role == B
             or max(
-                row["preceding_shared_native_seconds"] + capture["end"] - capture["start"] + 14,
-                row["preceding_helper_charges"] + 10,
+                row["preceding_shared_native_ms"] + row["helper_native_ms"] + 14000,
+                row["preceding_helper_charge_ms"] + 10000,
             )
-            <= 240
+            <= 240000
         ),
         "independent caller gate did not accept in time",
     )
@@ -445,13 +655,15 @@ def actual_gate(c, commit, role, prefix):
 def b_admission(c, commit):
     prior = verified_b_prefix(c, commit)
     end, sha, gate = actual_gate(c, commit, B, prior)
-    elapsed = (end - prior["b_caller_start_ms"]) / 1000
-    n.require(0 <= elapsed + 10 <= 180, "B final caller FULL180 exceeded")
+    elapsed_ms = end - prior["b_caller_start_ms"]
+    n.require(0 <= elapsed_ms and elapsed_ms + 10000 <= 180000, "B final caller FULL180 exceeded")
     return dict(
         prior,
         b_caller_end_ms=end,
-        whole_wall_seconds=elapsed,
-        known_complete_charge_seconds=elapsed + 10,
+        whole_wall_ms=elapsed_ms,
+        known_complete_charge_ms=elapsed_ms + 10000,
+        whole_wall_seconds=elapsed_ms / 1000,
+        known_complete_charge_seconds=(elapsed_ms + 10000) / 1000,
         raw_sha256=sha,
         verified_predecessor_sha256=prior["raw_sha256"],
         peak_rss_bytes=max(prior["peak_rss_bytes"], gate["peak_rss_bytes"]),
@@ -483,9 +695,9 @@ def role_return(c, commit, role, *, ack=False):
         and result["reader_pending"]["consumer_pid"] == observation["pid"],
         "incomplete C row or reader return",
     )
-    elapsed = max((end - start) / 1000, observation["end"] - observation["start"])
-    charge = max(elapsed + attempted + 10, internal)
-    n.require(charge <= c["roles"][role]["FULL_seconds"], "C role cap exceeded")
+    elapsed_ms = max(end - start, native_duration_ms(observation["end"] - observation["start"]))
+    charge_ms = max(elapsed_ms + attempted * 1000 + 10000, native_duration_ms(internal))
+    n.require(charge_ms <= 1000 * c["roles"][role]["FULL_seconds"], "C role cap exceeded")
     from p17_exposed18_writer import check_inventory
 
     n.require(
@@ -500,9 +712,11 @@ def role_return(c, commit, role, *, ack=False):
         raw_sha256=original_sha,
         start_ms=start,
         end_ms=end,
-        role_wall_seconds=elapsed,
+        role_wall_ms=elapsed_ms,
+        role_wall_seconds=elapsed_ms / 1000,
         internal_charge=internal,
-        charge_seconds=charge,
+        charge_ms=charge_ms,
+        charge_seconds=charge_ms / 1000,
         peak_rss_bytes=observation["peak_rss_bytes"],
         attempted_rows=attempted,
     )
@@ -515,7 +729,7 @@ def role_return(c, commit, role, *, ack=False):
             "pending reader original not acknowledged",
         )
         proof["ack_original_sha256"] = n.digest(original_raw)
-    return CheckedRoleReturn(CONTRACT_SHA, commit, role, proof, raw)
+    return CheckedRoleReturn(FORMAL_CONTRACT_SHA, commit, role, proof, raw)
 
 
 def helper_return(c, commit, role, action):
@@ -527,6 +741,8 @@ def helper_return(c, commit, role, action):
         capture["argv"] == argv(role, action + "-child")
         and row["helper_native_sha256"] == n.digest(n.canonical(capture))
         and row["helper_native_seconds"] == capture["end"] - capture["start"]
+        and type(row["helper_native_ms"]) is int
+        and row["helper_native_ms"] == native_duration_ms(capture["end"] - capture["start"])
         and all(row[k] == v for k, v in inner.items())
         and start <= (capture["epoch"] + 0.003) * 1000
         and (capture["epoch_end"] - 0.003) * 1000 <= end,
@@ -537,37 +753,42 @@ def helper_return(c, commit, role, action):
 
 def shared_account(c, commit, end_ms, *, closing=False, final_gate=False):
     first = n.packet(OUTPUT / "journal" / (P + "-reserve") / "start.json")["first_ms"]
-    elapsed = (end_ms - first) / 1000
-    paid_wall = 0.0
-    helper_cost = 0.0
-    helper_native = 0.0
+    n.require(
+        type(first) is int and type(end_ms) is int and first <= end_ms, "invalid shared clock"
+    )
+    elapsed_ms = end_ms - first
+    paid_wall_ms = 0
+    helper_charge_ms = 0
+    helper_native_ms = 0
     for role in (P, A):
         d = OUTPUT / "journal" / (role + "-run")
         if (d / "terminal.json").exists():
             _, _, start, finish, _ = observed_payload(c, commit, role)
-            paid_wall += (finish - start) / 1000
+            paid_wall_ms += finish - start
         for action in ("reserve", "ack"):
             if (OUTPUT / "journal" / (role + "-" + action) / "terminal.json").exists():
                 _, _, start, end, capture = helper_return(c, commit, role, action)
-                helper_cost += max((end - start) / 1000, capture["end"] - capture["start"]) + 1
-                helper_native += capture["end"] - capture["start"]
-    nonrole = elapsed - paid_wall
-    n.require(nonrole >= -0.003, "shared clock overlap")
+                native_ms = native_duration_ms(capture["end"] - capture["start"])
+                helper_charge_ms += max(end - start, native_ms) + 1000
+                helper_native_ms += native_ms
+    nonrole_ms = elapsed_ms - paid_wall_ms
+    n.require(nonrole_ms >= -3, "shared clock overlap")
     if closing:
         _, _, _, _, final = helper_return(c, commit, A, "verify")
-        helper_native += final["end"] - final["start"]
+        helper_native_ms += native_duration_ms(final["end"] - final["start"])
     if final_gate:
         _, _, _, _, last = helper_return(c, commit, A, "gate")
-        helper_native += last["end"] - last["start"]
-    charge = max(helper_cost + 10, max(nonrole, helper_native) + 14)
-    n.require(charge <= 240, "C shared control cap exhausted")
+        helper_native_ms += native_duration_ms(last["end"] - last["start"])
+    charge_ms = max(helper_charge_ms + 10000, max(nonrole_ms, helper_native_ms) + 14000)
+    n.require(charge_ms <= 240000, "C shared control cap exhausted")
     return dict(
         start_ms=first,
         end_ms=end_ms,
-        non_role_wall_seconds=nonrole,
-        shared_native_seconds=helper_native,
-        helper_charges=helper_cost,
-        charge_seconds=charge,
+        non_role_wall_ms=nonrole_ms,
+        shared_native_ms=helper_native_ms,
+        helper_charge_ms=helper_charge_ms,
+        charge_ms=charge_ms,
+        charge_seconds=charge_ms / 1000,
         FULL_charged_seconds=240,
     )
 
@@ -592,7 +813,7 @@ def verified_c_prefix(c, commit):
         terminal_returned_ms=end,
         final_original_sha256=n.digest(final_raw),
         commit=commit,
-        contract_sha256=CONTRACT_SHA,
+        contract_sha256=FORMAL_CONTRACT_SHA,
     )
 
 

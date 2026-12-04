@@ -555,7 +555,7 @@ def audit_panel(
     contract, consumer, *, contract_sha256, checkpoint, writer, producer_root, producer_return
 ):
     """Consume the checked producer return; report scientific failures without suppressing rows."""
-    from p17_exposed18_receipts import CheckedRoleReturn
+    from p17_exposed18_receipts import FORMAL_CONTRACT, CheckedRoleReturn
 
     from topolab.experiment import ExperimentCase
 
@@ -565,9 +565,7 @@ def audit_panel(
         and producer_return.contract_sha256 == contract_sha256,
         "actual checked E1 producer return required",
     )
-    contract_raw = r5.acquisition.native._software_bytes(
-        r5.REPO / "docs/planning/p17_y_midplane_exposed18_e2_contract.json"
-    )
+    contract_raw = r5.acquisition.native._software_bytes(FORMAL_CONTRACT)
     require(
         r5.digest(contract_raw) == contract_sha256
         and r5.helper("p17_m2_input_export_independent").parse(contract_raw) == contract,

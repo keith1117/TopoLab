@@ -324,10 +324,12 @@ def _stream(
 
 
 def produce(contract, consumer, *, contract_sha256, checkpoint, writer, role_root, run_candidate):
+    from p17_exposed18_receipts import FORMAL_CONTRACT
+
     from topolab.experiment import ExperimentCase
 
     started = perf_counter()
-    frozen = (legacy.REPO / "docs/planning/p17_y_midplane_exposed18_e2_contract.json").read_bytes()
+    frozen = FORMAL_CONTRACT.read_bytes()
     legacy.need(json.loads(frozen) == contract, "E1 contract differs from released bytes")
     identity = hashlib.sha256(frozen).hexdigest()
     legacy.need(

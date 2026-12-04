@@ -1,0 +1,81 @@
+{
+  "accepted_controls": [
+    "normal seven-row result with raw costs",
+    "observed output above 4 MiB",
+    "actual denied group operation with supervisor terminal original"
+  ],
+  "attempt": "p17-y-midplane-exposed18-20261204-e3",
+  "author": "/root/e3_independent",
+  "behavior_change": "use prior controls only when executed functions, dependencies, runtime environment, clocks, permissions and boundaries match; any affected control must be independently observed within the available public account before accepting it",
+  "boundary_controls": {
+    "240000": "accept",
+    "240001": "reject",
+    "480000": "aggregate ceiling only",
+    "e2_ledger_1ms_discrepancy": "reject"
+  },
+  "combined_ms": 480000,
+  "contract_sha256": "f46fc0113f4c6857d991599872569f57fff6e5b69f56f2d89d044fbdefb6c36b",
+  "expected_e2_fee_ms": {
+    "candidate": 156398,
+    "exact": 179831,
+    "exact_binary64_hex": "0x1.67a978d4fdf3cp+7",
+    "exact_launches": 13,
+    "exact_wall": 49831
+  },
+  "historical_evidence": {
+    "attempt_id": "p17-y-midplane-exposed18-20261204-e2",
+    "balances_carried_ms": 0,
+    "closed_unused_ms": 17363771,
+    "evidence_sha256": {
+      "contract.json": "76f42976df70502dbb1d91f52e80c456b3f96ea5b686425cba02fde1bf027605",
+      "final-publication-index.json": "f7fb872838563ded6dbff66b14b838ee2923b721df24c7c51286cade2539f9dc",
+      "final-publication-verification.json": "87d09118f8d4338f692fad9dcddea0a9b28a09cda74d36fa6538928e88a7afc1",
+      "formal-closed-ledger.json": "727193c8790d2d84f60745d839b795419416e85f9b14007d3cfb550767616cb3",
+      "independent/exact-exact-a1.original.json": "d5ff15793f0fc5d95daa09bac6e4122bb0ee3273b10559422b92b254a4244d4f",
+      "independent/exact-exact-a1.stderr": "84f13e4888232dbde75970549526771d3bbabe91af6d11df7841935d73b04c81",
+      "independent/exact-exact-a1.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public-candidate-original.json": "e330f57c443db218a3da5a6638fd2118fe14d5ca1648bd2e326cad55c61b190a",
+      "public-exact-original.json": "78149b2ec612f28fa98c7bf398c8f2b77015afd55048c5e97589a29b1dfebec5",
+      "public-registration.json": "3f7ce3c4935f765f21c1effe674873f812867562bb654102c0416b1dfcd1e73e"
+    },
+    "formal_B_C_dispatched": [
+      0,
+      0
+    ],
+    "historical_fee_rule": "For each original stage reproduce the issuer binary64 division of integral wall milliseconds by 1000 followed by addition of 10 times native launches; compare IEEE 754 bits. Calculate the authoritative charge independently in integral milliseconds.",
+    "independent_exact_exit": 1,
+    "report_commit": "db6f5953f9a351cf0f630c8038f58723aa83db08",
+    "source_commit": "5cfbd3844da25f3e75ee1a02b6ace8614526fe66"
+  },
+  "per_stage": {
+    "argv": [
+      "{checkout}/.venv/bin/python",
+      "-I",
+      "-B",
+      "{checkout}/scripts/p17_exposed18_fee_release.py",
+      "{stage}"
+    ],
+    "deadline_wall_ms": 230000,
+    "env_threads": [
+      "MKL_NUM_THREADS",
+      "NUMEXPR_NUM_THREADS",
+      "OMP_NUM_THREADS",
+      "OPENBLAS_NUM_THREADS",
+      "VECLIB_MAXIMUM_THREADS"
+    ],
+    "environment_value": "1",
+    "limit_ms": 240000,
+    "native_children": 0,
+    "native_invocations": 1,
+    "native_launch_ms": 10000,
+    "required_native_exit": 0,
+    "rss_bytes_max": 4294967296
+  },
+  "prior_launches_charged_to_e3": 0,
+  "receiver": "Independent tools-owning caller journals actual complete platform stdout/exit/chunks, then records integer stage and aggregate fees and signs the verified return. For the exact stage require protected CI on the PR and merge commit, historical evidence readback, exact environment and original independent zero exit.",
+  "software_manifest": "public-{stage}-software.json",
+  "stages": [
+    "candidate",
+    "exact"
+  ]
+}

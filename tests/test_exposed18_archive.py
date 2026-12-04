@@ -46,12 +46,12 @@ def test_stop_uses_original_return_before_later_handler(archive, tmp_path):
     folder = tmp_path.resolve() / "journal/scientific-producer-reserve"
     folder.mkdir(parents=True)
     proof = closeout.proof
-    c = {"e2": {"producer_caller": "/root", "independent_caller": "/independent"}}
+    c = {"e3": {"producer_caller": "/root", "independent_caller": "/independent"}}
     commit = "1" * 40
     binding = dict(
         role=proof.P,
         action="reserve",
-        contract_sha256=proof.CONTRACT_SHA,
+        contract_sha256=proof.FORMAL_CONTRACT_SHA,
         commit=commit,
         author="/root",
     )
@@ -90,8 +90,8 @@ def test_stop_uses_original_return_before_later_handler(archive, tmp_path):
 
 def test_closeout_resumes_one_valid_copy_and_preserves_conflicts(archive, tmp_path):
     root = tmp_path.resolve()
-    attempt = "p17-y-midplane-exposed18-20261204-e2"
-    source = root / "topolab-exposed18-output-e2"
+    attempt = "p17-y-midplane-exposed18-20261204-e3"
+    source = root / "topolab-exposed18-output-e3"
     first = root / attempt
     second = root / (attempt + "-backup")
     for directory in (source, first, second):
