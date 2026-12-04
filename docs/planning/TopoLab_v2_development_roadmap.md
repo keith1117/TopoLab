@@ -1,5 +1,7 @@
 # TopoLab v2 Development Roadmap
 
+**E3 completed the exposed panel.** All 18 fixed-17 first attempts passed the 0.25% quality ceiling. The small grid missed both 0.90 speed cutoffs, and the candidate missed the fixed-control mean requirement. The five matched half-domain cases passed the separate learning-initialization test. The complete-method gate remains open and no new-sample confirmation was authorized or run. [E3 independent results](../validation/p17_y_midplane_exposed18_e3_result.md)
+
 E2 established both public observer controls on the exact protected commit. Independent fee verification stopped formal admission. The complete 18-case workload and the five same-solver learning comparisons remain unmeasured, so reproducible same-quality end-to-end acceleration remains open. The E2 retry is consumed. [E2 terminal report](../validation/p17_y_midplane_exposed18_e2_public_review_stop.md)
 
 The 18-case P/17 exposed comparison stopped at the public process-evidence gate. Formal query times, full-panel quality and the five-pair learned-initialization effect remain unmeasured. A5 and R5 retain their prior outcomes. The E1 contract is closed. [E1 terminal result](../validation/p17_y_midplane_exposed18_public_stop.md)
