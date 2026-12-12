@@ -17,7 +17,7 @@ At session start, slice start and context recovery, read these files in order:
 
 ## Current state and execution entry
 
-Read the [E5-Q protocol](docs/planning/p17_runtime_e5_q_protocol.md) and latest external handoff. Q requires protected software, independent exact public and resource checks and fresh role grants before one historical development replay. Never repeat an issued appointment. Only independent release opens E5-F. E3 remains the latest formal result. New cases, full B4 and B5 remain closed.
+Read the [E5-Q decision](docs/validation/p17_runtime_e5_q_result.md) and external final handoff. Independent review closed the current route. E5-F remains unmeasured. Keep all past failures, reservations and leases closed. E3 remains the latest formal result. No further calls, B1 access, fresh samples or full B4/B5 are authorized.
 
 The [B1 certificate](docs/validation/formal_input_receipt_certificate.md) remains issued with its lease released. Keep R2 and R3's stopped scientific leases in custody. R5 released its scientific lease. Each subsequent C needs its own contract, protected release and verified B. Uniform remains the default and full v2 remains open.
 

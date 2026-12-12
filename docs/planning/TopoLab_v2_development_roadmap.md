@@ -1,5 +1,7 @@
 # TopoLab v2 Development Roadmap
 
+**E5-Q decision.** Independent review closed E5-Q before the protected public workload could start. None of 885 four-window groups met the host conditions. The candidate passed its public pairs. The 54 historical replays and E5-F remain unmeasured. The cumulative floor is 500,719.3067508311 billed seconds plus unpriced history. A future proposal should first demonstrate repeatable access to a quiet native M2 under the unchanged readiness rule. No new execution is authorized. [Protocol](p17_runtime_e5_q_protocol.md) · [Result](../validation/p17_runtime_e5_q_result.md)
+
 **E5-Q preparation.** E5-Q software separates the public model path from a single restricted replay of the original 54 exposed predictions. The 18-case E3 comparison remains the latest formal result. Require protected publication, independent exact-revision public checks, resource admission and fresh role grants before historical access. Uniform remains the default. Only a favorable independent Q decision can open E5-F. [Protocol](p17_runtime_e5_q_protocol.md) · [Software](../validation/p17_runtime_e5_q_software.md)
 
 **E5-I public decision.** Independent review admitted one initialization for a separate E5-Q development replay. Require a protected release, exact-revision public preflight and a new restricted read grant before any historical field. Uniform remains the default. [Protocol](p17_runtime_e5_i_protocol.md) · [Result](../validation/p17_runtime_e5_i_result.md)

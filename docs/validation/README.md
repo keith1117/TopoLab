@@ -1,5 +1,7 @@
 # Validation evidence index
 
+- [Fixed P/17 development replay, independent decision and accounts](p17_runtime_e5_q_result.md)
+
 - [Fixed P replay software checks and prospective resource estimates](p17_runtime_e5_q_software.md)
 
 - [Fixed P initial-state changes, interrupted runs and independent public decision](p17_runtime_e5_i_result.md)
