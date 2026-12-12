@@ -1,5 +1,13 @@
 # Validation evidence index
 
+- [Fixed P replay software checks and prospective resource estimates](p17_runtime_e5_q_software.md)
+
+- [Fixed P initial-state changes, interrupted runs and independent public decision](p17_runtime_e5_i_result.md)
+
+- [Fixed P/17 runtime changes, paired costs and half-domain uncertainty](p17_runtime_e5_a_result.md)
+
+- [Fixed P/17 public cold-start decision, uncertainty and charges](p17_y_midplane_cold_e4_result.md)
+
 - [Fixed P/17 y-midplane exposed-case engineering tolerance](p17_y_midplane_band_result.md)
 
 - [Fixed P/17 y-midplane reference-audit retry and exposed-case result](p17_y_midplane_reference_retry_result.md)

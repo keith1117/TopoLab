@@ -1037,3 +1037,40 @@ The owner adopted B4.30-style native RSS/complete-exit empirical evidence only
 for the prospective M2 identity at4294967296 bytes, with independent preflight.
 It is not an a-priori complete allocation/mapping guarantee. A grants no B/C
 execution/input/formal quotas and supplies no actual P/17 repair/resource pass.
+
+## E5-A public implementation equivalence
+
+For the fixed ContextCNN, the independent CPU forward remains authoritative.
+Compare the contiguous little-endian float32 prediction before projection by
+both bytes and SHA-256, with exact equality required. Convolutions keep the
+original channel order, unit strides, symmetric zero padding equal to the
+dilation on each axis and the original bias values. Preserve the four ReLUs
+and final sigmoid. The supported physical sizes are 12 × 6 × 3 and 24 × 12 × 6.
+The worker must reject any other dimensions, invalid checkpoint identity,
+non-finite output or values outside [0, 1].
+
+An equivalent runtime requires the same vector-load encoding, physical branch,
+initial projection, solve and continuation path, terminal choice, witnesses,
+fallback, full-domain audit and recorded operation counts. A compliance
+tolerance does not authorize a discrepancy in the input to the solver. No
+material, filter, optimization, convergence or volume convention changes here.
+
+## Opt-in fixed-P initial state, p17.y-slack.v1
+
+This version changes only the candidate starting field. The solver, training
+weights, prediction interface, reference, uniform controls and prior protocols
+stay fixed. For the original y-midplane route let v be the requested volume
+fraction, b the minimum density and m the OC move limit. Compare v − b with
+2m using the original binary64 inputs and strict inequality. If v − b < 2m,
+use α = min(1, (m / 4) / max(v − b, 1 − v)). Use α = 1 on every other route
+and at equality. This rule is identical across all P seeds.
+
+Compute the ordinary volume projection xP of the raw model field first. When
+α < 1, set x0 = v + α (xP − v) in that order in binary64. Reapply the original
+full-grid filter to x0 and require the original projection volume tolerance.
+The convex combination cannot exceed the density bounds and differs from v
+by at most a quarter move up to floating-point roundoff. At α = 1 keep both
+original projected arrays exactly. Perform the existing reflection at solver
+entry. Record the raw prediction and both projections when they differ.
+The changed rule requires its own comparison and independent audit. No
+historical trajectory, tolerance or acceptance status changes.
