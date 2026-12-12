@@ -1,5 +1,7 @@
 # Validation evidence index
 
+- [E6 host diagnostic decision and evidence](p17_admission_e6_result.md) · [中文报告](p17_admission_e6_result.zh.md) · [逐例和对照附表](p17_admission_e6_appendix.zh.md)
+
 - [Fixed P/17 development replay, independent decision and accounts](p17_runtime_e5_q_result.md)
 
 - [Fixed P replay software checks and prospective resource estimates](p17_runtime_e5_q_software.md)

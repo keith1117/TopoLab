@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-12 UTC — Fixed P/17 host diagnostic stopped before sampling
+
+The E6 wrapper could not obtain the census helper’s birth identity. Independent review closed H after one charged diagnostic and zero windows. The 264.117 seconds include the H archive. Only R closeout followed. No scientific result changed. [Protocol](planning/p17_admission_e6_protocol.md) · [Decision](validation/p17_admission_e6_result.md) · [中文报告](validation/p17_admission_e6_result.zh.md)
+
 ## 2026-12-12 UTC — Fixed P/17 development replay stopped before dispatch
 
 Independent review closed E5-Q before the protected public workload could start. None of 885 four-window groups met the host conditions. The candidate passed its public pairs. The 54 historical replays and E5-F remain unmeasured. The cumulative floor is 500,719.3067508311 billed seconds plus unpriced history. E3 remains the latest formal result. [Independent decision and accounts](validation/p17_runtime_e5_q_result.md)

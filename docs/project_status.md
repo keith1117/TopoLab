@@ -1,14 +1,16 @@
 # Current project status
 
-**2026-12-12 UTC. Fixed P/17 development replay stopped before dispatch** Independent review closed E5-Q before the protected public workload could start. None of 885 four-window groups met the host conditions. The candidate passed its public pairs. The 54 historical replays and E5-F remain unmeasured. The cumulative floor is 500,719.3067508311 billed seconds plus unpriced history.
+**2026-12-12 UTC. Host observation stopped before sampling.** Independent review closed E6-H after its charged diagnostic could not obtain the census helper’s birth identity. No series ran. Repeatable admission, price calibration, historical replay and formal B/C remain unmeasured under E6. See the [decision and accounts](validation/p17_admission_e6_result.md), [中文报告](validation/p17_admission_e6_result.zh.md) and [case tables](validation/p17_admission_e6_appendix.zh.md).
 
-E3 remains the latest formal panel. Uniform remains the default. Fixed P/17, full v2 and independent confirmation remain open. Keep the original scientific and process failures, charges and unpriced costs. Formal B and C under E5-F remain unmeasured. See the [independent decision and accounts](validation/p17_runtime_e5_q_result.md), the [software study](validation/p17_runtime_e5_q_software.md) and the [development history](development_history.md).
+[E3](validation/p17_y_midplane_exposed18_e3_result.md) remains the latest formal result. Fixed P/17 passed first-attempt quality and the five-case learning comparison. It missed both small-grid thresholds and the physics comparison. Only seed 43 passed the family checks. Uniform remains the default. Full v2 and independent confirmation remain open. Preserve all historical failures, costs, unknowns and lease dispositions.
 
-A future proposal should first demonstrate repeatable access to a quiet native M2 under the unchanged readiness rule. No new execution is authorized. New samples and full B4/B5 remain closed.
+A separately authorized study would first need a controlled test of nonprivileged process accounting before any new host series. No further execution, B1 access, new samples or full B4/B5 are authorized.
 
 ## Earlier snapshots
 
 The current decision above supersedes the scheduling instructions below.
+
+**2026-12-12 UTC. E5-Q stopped before exact dispatch.** Independent review closed E5-Q before the protected public workload could start. None of 885 four-window groups met the host conditions. The candidate passed its public pairs. The 54 historical replays and E5-F remain unmeasured. The cumulative floor is 500,719.3067508311 billed seconds plus unpriced history. [E5-Q result](validation/p17_runtime_e5_q_result.md)
 
 **2026-12-04 UTC. E3 completed all 419 independent row reviews.** Fixed P/17 passed first-attempt quality on all 18 exposed cases (16 original, two engineering-band, zero fallbacks). The complete method failed the small-grid timing thresholds and the fixed-control mean check. On five matched half-domain cases, learned initialization saved 6.623 s (8.762%) and passed both strict ratio tests. Seed 43 passed its regression gate and 29 failed. E3 closed at 17,248.567 billed seconds with both reader leases released. Uniform remains the default and fresh confirmation stays closed. [E3 terminal report](validation/p17_y_midplane_exposed18_e3_result.md)
 

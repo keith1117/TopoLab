@@ -1,5 +1,7 @@
 # Planning index
 
+[E6 host admission registration, evidence requirements and stop conditions](p17_admission_e6_protocol.md)
+
 [Fixed P restricted historical development replay, calibration and admission](p17_runtime_e5_q_protocol.md)
 
 [Initial-state rule for fixed P under limited material volume](p17_runtime_e5_i_protocol.md)
