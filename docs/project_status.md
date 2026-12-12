@@ -2,11 +2,17 @@
 
 **2026-12-12 UTC. E5-Q before scientific access.** E5-Q software separates the public model path from a single restricted replay of the original 54 exposed predictions. The 18-case E3 comparison remains the latest formal result. Require protected publication, independent exact-revision public checks, resource admission and fresh role grants before historical access. Uniform remains the default. Neither formal B/C nor new cases, full B4 or B5 have started. [Protocol](planning/p17_runtime_e5_q_protocol.md) · [Software evidence](validation/p17_runtime_e5_q_software.md)
 
-**2026-12-12 UTC. E5-I public decision.** Seven public groups on five synthetic problems produced 31 original records. The first independent reader timed out. A separately authorized read-only closeout verified the remaining eight, with all failures and expenses retained. Independent review admitted one initialization for a separate E5-Q development replay. Require a protected release, exact-revision public preflight and a new restricted read grant before any historical field. E3 remains the latest formal result. The known cost floor is 500,295.3937508311 billed seconds plus historical unpriced costs. [E5-I engineering result](validation/p17_runtime_e5_i_result.md)
+Independent review declined direct release from [E4](validation/p17_y_midplane_cold_e4_result.md)
+and [E5-A](validation/p17_runtime_e5_a_result.md). The [E5-I study](validation/p17_runtime_e5_i_result.md)
+admitted one initialization for this development check. At Q opening the
+known cumulative floor including its two-copy reservation was
+500,535.3937508311 billed seconds plus unpriced history. Retain prior
+failures, fees, closed leases and the B1 access boundary. See the
+[development history](development_history.md) for previous decisions.
 
-**2026-12-12 UTC. E5-A completed its public measurements.** Public crossover measurements yielded 0.325940 s of effective small-grid savings per pair. E3-work estimates improved to 0.841490 / 0.841267 on small grids. Under observed half-domain solve drift the five-pair mean can exceed one. Independent review declined direct admission to E5-F. The authorized E5-I study must keep fixed P/17, uniform by default and a separate E5-Q gate for any new initialization. E3 remains the latest formal panel. The cumulative known lower bound is 495,593.3607508311 billed seconds plus historical unpriced costs. [E5-A public results](validation/p17_runtime_e5_a_result.md)
+## Earlier snapshots
 
-**2026-12-11 UTC. E4 closed at the public decision.** Independent review declined release. Fixed P/17 projects to 0.923353 / 0.922005 on small grids after repricing uniform, with seed 43 at 0.928166 by mean. The physics advantage changes sign under stress. E3 remains the latest formal result. Uniform stays the default. No new B, C, samples, full B4 or B5. The cumulative known floor is 488,574.4177508311 billed seconds plus historical unpriced costs. A future cold-load and exit study would need separate authority and stronger paired evidence. [E4 result and accounts](validation/p17_y_midplane_cold_e4_result.md)
+The current decision above supersedes the scheduling instructions below.
 
 **2026-12-04 UTC. E3 completed all 419 independent row reviews.** Fixed P/17 passed first-attempt quality on all 18 exposed cases (16 original, two engineering-band, zero fallbacks). The complete method failed the small-grid timing thresholds and the fixed-control mean check. On five matched half-domain cases, learned initialization saved 6.623 s (8.762%) and passed both strict ratio tests. Seed 43 passed its regression gate and 29 failed. E3 closed at 17,248.567 billed seconds with both reader leases released. Uniform remains the default and fresh confirmation stays closed. [E3 terminal report](validation/p17_y_midplane_exposed18_e3_result.md)
 

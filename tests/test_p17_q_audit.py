@@ -17,6 +17,12 @@ try:
 finally:
     sys.path[:] = _path
 
+ORIGINAL_RATIO_LIMIT = 1.001
+ENGINEERING_RATIO_LIMIT = 1.0025
+VOLUME_LIMIT = 0.005
+CONVERGENCE_TOLERANCE = 0.01
+REFERENCE_DRIFT_LIMIT = 1e-9
+
 
 @pytest.fixture(autouse=True)
 def calls(monkeypatch):
@@ -54,7 +60,9 @@ def calls(monkeypatch):
             compliance=compliance,
             volume_error=error,
             quality_passed=(
-                result["converged"] and error <= 0.005 and compliance <= 1.001 * reference
+                result["converged"]
+                and error <= VOLUME_LIMIT
+                and compliance <= ORIGINAL_RATIO_LIMIT * reference
             ),
             whole_trajectory_replayed=False,
         )
@@ -72,7 +80,7 @@ def _grid(half, volume, large):
         move_limit=1 / 8,
         penalty=3.0,
         max_iterations=360,
-        convergence_tolerance=0.01,
+        convergence_tolerance=CONVERGENCE_TOLERANCE,
         filter_radius=1.0,
     )
     load = SimpleNamespace(
@@ -266,7 +274,11 @@ def _polish(n, selected, complete=True):
 @pytest.mark.parametrize("seed", [17, 29, 43])
 @pytest.mark.parametrize(
     ("ratio", "tier"),
-    [(1.001, "original"), (1.0025, "engineering_band"), (math.nextafter(1.0025, 2.0), "failed")],
+    [
+        (ORIGINAL_RATIO_LIMIT, "original"),
+        (ENGINEERING_RATIO_LIMIT, "engineering_band"),
+        (math.nextafter(ENGINEERING_RATIO_LIMIT, 2.0), "failed"),
+    ],
 )
 def test_unrounded_first_comparison(seed, ratio, tier):
     a = _build(seed=seed, compliance=ratio)
@@ -504,7 +516,7 @@ def test_fallback_reference_drift_is_distinct_from_local_validity():
     f["own_terminal_metrics"]["final_compliance"] = 1.00001
     r = q.verify(**a)
     assert r["fallback_local_certificate"] and not r["fallback_passed"]
-    assert r["fallback_reference_relative_error"] > 1e-9
+    assert r["fallback_reference_relative_error"] > REFERENCE_DRIFT_LIMIT
     assert not r["attempt_accepted"]
 
 

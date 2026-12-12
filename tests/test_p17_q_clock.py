@@ -146,3 +146,61 @@ def test_public_and_history_arguments_never_mix(tmp_path, full):
     assert (b"field.f32" in policy) == (not full)
     assert all(x not in policy for x in (b"audit.json", b"reference", b"leases", b"public/"))
     assert b"(deny default)" in policy
+
+
+@pytest.mark.parametrize("use_producer_price", [True, False])
+def test_verify_reader_uses_own_charge(tmp_path, monkeypatch, use_producer_price):
+    import p17_q_execute as entry
+
+    role = tmp_path / "audit"
+    role.mkdir()
+    (role / "stderr").touch()
+    output = tmp_path / "review"
+    output.mkdir()
+    native = entry.n
+    native.put(tmp_path / "audit-command.json", dict(argv=["audit"], deadline=20))
+    outer = dict(
+        argv=["audit"],
+        deadline=20,
+        cwd=str(entry.ROOT),
+        observer_pid=1,
+        pid=2,
+        start=1,
+        wait4_return_monotonic_seconds=10,
+        native_wait4_rss=11,
+        exit=0,
+        wait_status=0,
+        peak_rss_bytes=22,
+        start_new_session=True,
+        cooperative=False,
+        max_members=1,
+    )
+    monkeypatch.setattr(native, "audit_observation", lambda path: outer)
+    header = dict(registration="test", role="audit")
+    native.put(output / "began.json", dict(header, first=2, ppid=1, pid=2))
+    total = 0
+    for ix in range(2):
+        start = (3 + ix) * 10**9
+        native.put(output / f"start-{ix:03}.json", dict(index=ix, start_ns=start))
+        sealed = output / f"verified-{ix:03}.json"
+        native.put(sealed, dict(index=ix))
+        fee = dict(
+            index=ix,
+            start_ns=start,
+            end_ns=start + 15,
+            charged_ns=10**9 + 15,
+            receipt=entry.gate.sha(sealed),
+        )
+        native.put(output / f"fee-{ix:03}.json", fee)
+        total += fee["charged_ns"]
+    production = total + 1000
+    result = dict(
+        count=2, production_paid_ns=production, paid_ns=production if use_producer_price else total
+    )
+    native.put(output / "result.json", dict(header, finished=9, rss=10, result=result))
+    if use_producer_price:
+        with pytest.raises(ValueError, match="role charge"):
+            entry.verify_role(tmp_path, "audit", "preflight", "test")
+    else:
+        record = entry.verify_role(tmp_path, "audit", "preflight", "test")
+        assert record["internal_charged_ns"] == total

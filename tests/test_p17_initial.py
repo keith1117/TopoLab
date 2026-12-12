@@ -13,6 +13,11 @@ from topolab.problem import (
 )
 from topolab.y_midplane import project_y_density
 
+MOVE_ROUNDOFF = 1e-15
+PROJECTED_VOLUME_ATOL = 1e-6
+FILTER_LINEARITY_ATOL = 1e-14
+MIN_SYMMETRIC_CONTRAST = 0.01
+
 
 def public_case(volume: float, y: int = 6) -> ExperimentCase:
     return ExperimentCase.from_problem(
@@ -35,13 +40,16 @@ def test_half_domain_retains_learned_contrast_within_a_quarter_move():
     result = project_p17(case, raw)
     assert result.alpha == 0.08
     np.testing.assert_array_equal(result.learned.design_density, old.design_density)
-    assert 0 < np.max(abs(result.selected.design_density - 0.375)) <= 0.05 + 1e-15
-    assert abs(result.selected.physical_density.mean() - 0.375) <= 1e-6
+    assert 0 < np.max(abs(result.selected.design_density - 0.375)) <= 0.05 + MOVE_ROUNDOFF
+    assert abs(result.selected.physical_density.mean() - 0.375) <= PROJECTED_VOLUME_ATOL
     np.testing.assert_allclose(
-        result.selected.physical_density, 0.345 + 0.08 * old.physical_density, rtol=0, atol=1e-14
+        result.selected.physical_density,
+        0.345 + 0.08 * old.physical_density,
+        rtol=0,
+        atol=FILTER_LINEARITY_ATOL,
     )
     symmetric = project_y_density((24, 12, 6), result.selected.design_density)
-    assert np.ptp(symmetric) > 0.01
+    assert np.ptp(symmetric) > MIN_SYMMETRIC_CONTRAST
     np.testing.assert_array_equal(symmetric, project_y_density((24, 12, 6), symmetric))
 
 

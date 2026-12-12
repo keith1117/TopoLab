@@ -3,12 +3,15 @@
 import json
 import tempfile
 import time
+from collections import namedtuple
 from pathlib import Path
 
 import p17_e5_native as n
 import p17_e5_pressure as pressure
 from p17_e5_selector import choose_worker
 
+# Custody metadata stays in the controller. A producer never receives a reference.
+RowInput = namedtuple("RowInput", ("case", "seed", "blob", "source", "reference"))
 ROOT = Path(__file__).resolve().parents[1]
 WORKERS = ROOT.parent / "workers"
 PYTHON = ROOT / ".venv/bin/python"
@@ -58,7 +61,7 @@ def public_source(public, label, *, full, audit):
             "public calibration prediction or case differs",
         )
         ref = note["reference"]
-    return case, 17, blob, source, ref
+    return RowInput(case, 17, blob, source, ref)
 
 
 def profile(sources, inputs, tmp, output):
@@ -253,7 +256,7 @@ def produce(batch, root, archive, bundle, scope, checkpoint, deadline):
             material = archive.next(ix)
         else:
             material = public_source(ROOT.parent / "public", label, full=full, audit=False)
-        case, seed, _, _, _ = material
+        case, seed = material.case, material.seed
         mark = time.monotonic_ns()
         worker = choose_worker(f"Y/{seed}", case.problem, uses_y_midplane)
         choice = time.monotonic_ns() - mark

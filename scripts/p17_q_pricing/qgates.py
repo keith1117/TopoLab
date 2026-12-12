@@ -194,25 +194,51 @@ class Gates:
                 for m in ("plain-P/29", "H/29", "Y/29")
             ],
         }
+        self.define_limits()
+
+    def define_limits(self):
         self.limits = {}
+        self.seed_criteria = {}
         for m in MODELS:
-            for g in hist.groups:
+            rules = {}
+            for g in self.hist.groups:
                 if "-" in g or g in ("large", "small"):
-                    self.limits[f"{m}_{g}_M"] = ("<=", 1.0 if "-" in g else 0.9)
+                    rules[f"{m}_{g}_M"] = ("<=", 1.0 if "-" in g else 0.9)
             for c in CONTROLS[:2]:
-                self.limits[f"{m}_minus_{c}"] = ("<", 0.0)
+                rules[f"{m}_minus_{c}"] = ("<", 0.0)
+            self.seed_criteria[m[2:]] = tuple(rules)
+            self.limits.update(rules)
+        self.limits[f"{Y}_target_M"] = ("<=", 1.0)
         for g in ("target", "large", "small"):
-            for code in ("M", "S"):
-                self.limits[f"{Y}_{g}_{code}"] = ("<=", 1.0 if g == "target" else 0.9)
-        for c in CONTROLS:
+            self.limits[f"{Y}_{g}_S"] = self.limits[f"{Y}_{g}_M"]
+        for c in CONTROLS[2:]:
             self.limits[f"{Y}_minus_{c}"] = ("<", 0.0)
         if not self.rel:
             self.limits[f"{Y}_minus_{W}"] = ("<", 0.0)
         self.limits["learning_M"] = self.limits["learning_S"] = ("<", 1.0)
 
+    def decisions(self, values):
+        """Apply the same three separate tests to one draw or to adverse bounds."""
+
+        def passes(key):
+            op, limit = self.limits[key]
+            return values[key] <= limit if op == "<=" else values[key] < limit
+
+        flags = {
+            s: self.quality_ok[s] and all(passes(k) for k in rules)
+            for s, rules in self.seed_criteria.items()
+        }
+        flags["method"] = self.main and all(passes(k) for k in self.limits if k.startswith(Y + "_"))
+        flags["gain"] = self.half and passes("learning_M") and passes("learning_S")
+        flags["family"] = (
+            flags["17"] and (flags["29"] or flags["43"]) and all(self.preserve.values())
+        )
+        flags["joint"] = flags["method"] and flags["gain"] and flags["family"]
+        return flags
+
     def score(self, costs):
         h = self.hist
-        values, flags = {}, {}
+        values = {}
         u = {i: costs[i, U] for i in h.ids}
         means = {m: sum(costs[i, m] / u[i] for i in h.ids) / 18 for m in (*CONTROLS, W)}
         for m in MODELS:
@@ -223,13 +249,6 @@ class Gates:
                 values[f"{m}_{g}_S"] = sum(times[i] for i in ids) / sum(u[i] for i in ids)
             for c, v in means.items():
                 values[f"{m}_minus_{c}"] = values[f"{m}_all_M"] - v
-            s = m[2:]
-            flags[s] = (
-                self.quality_ok[s]
-                and all(values[f"{m}_{g}_M"] <= 0.90 for g in ("small", "large"))
-                and all(values[f"{m}_{g}_M"] <= 1 for g in h.groups if "-" in g)
-                and all(values[f"{m}_minus_{c}"] < 0 for c in CONTROLS[:2])
-            )
         y = sum(costs[i, Y] for i in h.half)
         v = sum(costs[i, V] for i in h.half)
         values["learning_M"] = sum(costs[i, Y] / costs[i, V] for i in h.half) / 5
@@ -246,16 +265,7 @@ class Gates:
                 3 * (values[f"{m}_small_M"] - 0.90) / inv
             )
         values["Y/17_physics_strict_saved_per_small"] = 18 * values[f"{Y}_minus_{PH}"] / inv
-        flags["method"] = self.main and all(
-            (values[k] <= lim if op == "<=" else values[k] < lim)
-            for k, (op, lim) in self.limits.items()
-            if k.startswith(Y + "_")
-        )
-        flags["gain"] = self.half and values["learning_M"] < 1 and values["learning_S"] < 1
-        flags["family"] = (
-            flags["17"] and (flags["29"] or flags["43"]) and all(self.preserve.values())
-        )
-        flags["joint"] = flags["method"] and flags["gain"] and flags["family"]
+        flags = self.decisions(values)
         # Independent of equality semantics. Boolean tests above retain all strict comparisons.
         gaps = {
             s: max(

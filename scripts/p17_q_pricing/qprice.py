@@ -37,8 +37,8 @@ class Cell:
 
 class Engine:
     def __init__(self, hist, sources, rows):
-        self.h = hist
-        self.s = sources
+        self.history = hist
+        self.sources = sources
         self.rows = rows
         self.gross = {t: [] for t in ROUTES}
         self.controls = {t: [] for t in ROUTES}
@@ -97,7 +97,7 @@ class Engine:
         self.peak = {t: sources.adjustment(t, sources.routes, worst=True) for t in ROUTES}
 
     def context(self, draw):
-        return self.s.public(draw), {t: self.s.adjustment(t, draw) for t in ROUTES}
+        return self.sources.public(draw), {t: self.sources.adjustment(t, draw) for t in ROUTES}
 
     def price(self, context, mode, explain=None):
         check(mode in MODES, "unknown cost model")
@@ -105,7 +105,7 @@ class Engine:
         cal = self.peak if mode in ("adverse_calibration", "joint") else actual
         drift = mode in ("observed_drift", "joint")
         writer = mode in ("size", "joint")
-        prices = self.h.prices.copy()
+        prices = self.history.prices.copy()
         for t in ROUTES:
             obs, c = public[t], cal[t]
             # Absolute stage replacements for U/V. Guard and selector waits never
@@ -113,7 +113,8 @@ class Engine:
             for key, label, old_ext, old_core in self.controls[t]:
                 rate = min(1.0, obs["drift_" + label]) if drift else 1.0
                 prices[key] = min(
-                    self.h.prices[key], 1 + min(old_ext, obs[label + "_outer"]) + old_core * rate
+                    self.history.prices[key],
+                    1 + min(old_ext, obs[label + "_outer"]) + old_core * rate,
                 )
             if drift:
                 for key in self.physics[t]:
@@ -209,16 +210,16 @@ class Engine:
     def query_table(self, prices, quality):
         check(set(prices) == set(MODES), "missing full-panel model")
         rows = []
-        for key, r in self.h.rows.items():
+        for key, r in self.history.rows.items():
             i, m = key
             item = {
                 "ordinal": int(r["ordinal"]),
                 "case_id": i,
                 "method": m,
-                "stratum": self.h.route[i],
-                "original": self.h.prices[key],
-                "original_uniform": self.h.prices[i, U],
-                "original_ratio": self.h.prices[key] / self.h.prices[i, U],
+                "stratum": self.history.route[i],
+                "original": self.history.prices[key],
+                "original_uniform": self.history.prices[i, U],
+                "original_ratio": self.history.prices[key] / self.history.prices[i, U],
                 "original_first_ratio": r["first_ratio_E3"],
                 "original_fallback": r["fallback_E3"],
                 "original_tier": r["tier_E3"],

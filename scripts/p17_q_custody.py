@@ -8,6 +8,7 @@ import struct
 from pathlib import Path
 
 import p17_e5_native as n
+from p17_q_rows import RowInput
 
 E3 = "p17-y-midplane-exposed18-20261204-e3"
 PANEL = "f46fc0113f4c6857d991599872569f57fff6e5b69f56f2d89d044fbdefb6c36b"
@@ -343,7 +344,7 @@ class Archive:
             problem_sha256=n.digest(problem),
             layout=row,
         )
-        return case, seed, raw, receipt, reference
+        return RowInput(case, seed, raw, receipt, reference)
 
     def finish(self):
         n.require(

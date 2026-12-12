@@ -100,7 +100,7 @@ def subgroups(src):
 def orders(engine, gates):
     out = {}
     ordered = {}
-    for label, draw, partial in subgroups(engine.s):
+    for label, draw, partial in subgroups(engine.sources):
         context = engine.context(draw)
         bundle = {"indices": draw, "not_separately_identified": partial, "results": {}}
         for mode in MODES:
@@ -113,11 +113,13 @@ def orders(engine, gates):
     out["historical_arm_order"] = {"results": {}}
     for mode in MODES:
         costs = {}
-        for key, r in engine.h.rows.items():
+        for key, r in engine.history.rows.items():
             i, m = key
             order = r["E3_order"]
             if m in ("Y/29", "Y/43"):
-                order = "YU" if int(r["ordinal"]) < int(engine.h.rows[i, U]["ordinal"]) else "UY"
+                order = (
+                    "YU" if int(r["ordinal"]) < int(engine.history.rows[i, U]["ordinal"]) else "UY"
+                )
             costs[key] = ordered[order, mode][key]
         scores, flags = gates.score(costs)
         out["historical_arm_order"]["results"][mode] = {"scores": scores, "flags": flags}
@@ -129,10 +131,10 @@ def bootstrap(engine, gates, design, writer, n=DRAWS):
     modes = tuple(MODES) if design == "cohort" else ("central", "observed_drift", "joint")
     samples = {mode: defaultdict(lambda: array("d")) for mode in modes}
     counts = {mode: Counter() for mode in modes}
-    lookup = {k: {u: i for i, u in enumerate(ids)} for k, ids in engine.s.routes.items()}
+    lookup = {k: {u: i for i, u in enumerate(ids)} for k, ids in engine.sources.routes.items()}
     fingerprint = hashlib.sha256()
     worst = {}
-    for j, draw in enumerate(selections(engine.s, design, n)):
+    for j, draw in enumerate(selections(engine.sources, design, n)):
         idx = {k: [lookup[k][v] for v in ids] for k, ids in draw.items()}
         line = json.dumps(idx, sort_keys=True, separators=(",", ":"))
         fingerprint.update((line + "\n").encode())
@@ -165,28 +167,20 @@ def bootstrap(engine, gates, design, writer, n=DRAWS):
                 "max": y[-1],
                 "mean": math.fsum(y) / n,
             }
-        thresholds = gates.thresholds({k: v["upper"] for k, v in bounds.items()})
-        by_seed = {
-            s: all(v["supported"] for k, v in thresholds.items() if k.startswith("Y/" + s + "_"))
-            and gates.quality_ok[s]
-            for s in ("17", "29", "43")
-        }
-        method = (
-            all(v["supported"] for k, v in thresholds.items() if k.startswith("Y/17_"))
-            and gates.main
-        )
-        gain = all(thresholds[k]["supported"] for k in ("learning_M", "learning_S")) and gates.half
-        family = by_seed["17"] and (by_seed["29"] or by_seed["43"]) and all(gates.preserve.values())
-        supported = method and gain and family and bounds["max_gap_eligible"]["upper"] < 0.0
+        upper = {k: v["upper"] for k, v in bounds.items()}
+        thresholds = gates.thresholds(upper)
+        flags = gates.decisions(upper)
+        by_seed = {s: flags[s] for s in ("17", "29", "43")}
+        supported = flags["joint"] and upper["max_gap_eligible"] < 0.0
         results[mode] = {
             "bounds": bounds,
             "thresholds_at_upper": thresholds,
             "joint_draw_counts": dict(counts[mode]),
             "worst": worst[mode],
             "adverse_support": {
-                "method": method,
-                "gain": gain,
-                "family": family,
+                "method": flags["method"],
+                "gain": flags["gain"],
+                "family": flags["family"],
                 "seed": by_seed,
                 "strict_joint_margin": supported,
             },

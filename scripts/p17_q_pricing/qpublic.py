@@ -16,6 +16,7 @@ from qhistory import (
     V,
     Y,
     check,
+    check_quality,
     pinned,
     truth,
     validate_work,
@@ -35,13 +36,24 @@ def aggregate(samples):
     return {k: math.fsum(v[k] for v in seq) / len(seq) for k in seq[0]}
 
 
+# Repeated strata are coupled by session in qresample.selections. The resource
+# preflight is deliberately absent. Match the two closed batches in original order.
+CALIBRATION = (
+    ("candidate-s0", "s", "YR"),
+    ("candidate-h2", "h+", "RY"),
+    ("candidate-h4", "h-", "YR"),
+    ("exact-h2", "h+", "YR"),
+    ("exact-l2", "l", "RY"),
+    ("exact-s0", "s", "RY"),
+)
+
+
 def calibrations(pairs):
-    ids, result = set(), {}
+    result, inputs = {}, {}
+    schedule = tuple((p["id"], p["stratum"], p["order"]) for p in pairs)
+    check(schedule == CALIBRATION, "expected only the six registered pairs in order")
     for p in pairs:
         key, t = p["id"], p["stratum"]
-        check(type(key) is str and key and key not in ids and t in ROUTES, "calibration ID")
-        ids.add(key)
-        check(p["order"] in ("YR", "RY"), "paired schedule")
         y, r = p["full"], p["replay"]
         validate_work(y, t, full=True)
         validate_work(r, t)
@@ -58,6 +70,10 @@ def calibrations(pairs):
             check(y[k] == r[k], f"unmatched calibration {key} {k}")
         check(y.get("problem_sha256") == r.get("problem_sha256"), "unmatched calibration problem")
         check(y["seed"] == 17, "calibration seed")
+        check(not r["fallback"] and check_quality(r) != "failed", "failed calibration")
+        fixture = key.split("-")[1]
+        identity = (r["case_id"], r["raw_sha256"], r["alpha"])
+        check(inputs.setdefault(fixture, identity) == identity, "changed repeat input")
         # Neither archived-reading overhead nor model-free wall time is a deployed price.
         result[key] = {
             "outer": seconds(y, *EXTERNAL),
@@ -95,6 +111,12 @@ def _control(r):
     return _outer(r) - float(r.get("guard", 0)) - float(r.get("select", 0))
 
 
+def _fem_count(row):
+    if "fem" in row:
+        return int(row["fem"])
+    return int(row["full_FEM"]) + int(row["half_FEM"])
+
+
 def _public(rows, guard_topup, prior=None):
     y = rows[Y]
     v = rows.get(V)
@@ -115,7 +137,7 @@ def _public(rows, guard_topup, prior=None):
             "D/I numerical work not exclusive",
         )
     project = int(y["project_ns"]) / 1e9
-    n = int(y["fem"]) if "fem" in y else int(y["full_FEM"]) + int(y["half_FEM"])
+    n = _fem_count(y)
     x = {k: float(y[k]) for k in EXTERNAL}
     x["pre"] += guard_topup
     x.update(input=int(y["input_ns"]) / 1e9, emit=int(y["emit_ns"]) / 1e9, model=float(y["model"]))
@@ -132,9 +154,7 @@ def _public(rows, guard_topup, prior=None):
         U_outer=_control(rows[U]),
         V_outer=_control(v) if v else 0.0,
         V_solve=float(v["solve"]) if v else 0.0,
-        V_fem=(int(v["fem"]) if "fem" in v else int(v["half_FEM"]) + int(v["full_FEM"]))
-        if v
-        else 0.0,
+        V_fem=_fem_count(v) if v else 0.0,
     )
     if prior:
         for m, label in ((Y, "Y"), (U, "U"), (V, "V")):

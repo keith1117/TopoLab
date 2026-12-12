@@ -48,13 +48,13 @@ def test_cost_envelope(batch, amount, starts, records, seconds):
         "extra",
     ],
 )
-def test_grant_binds_every_field(bad):
+def test_grant_binds_every_field(tmp_path, bad):
     grant = gate.grant_fields("producer", "a" * 40, "b" * 64, "c" * 64, "d" * 64, None)
-    gate.check_grant(grant, "producer", "a" * 40, "b" * 64, "c" * 64, "d" * 64, None)
+    gate.n.put(tmp_path / "grant.json", grant | {bad: "other"})
+    signed = gate.sha(tmp_path / "grant.json")
     with pytest.raises(ValueError):
-        gate.check_grant(
-            grant | {bad: "other"}, "producer", "a" * 40, "b" * 64, "c" * 64, "d" * 64, None
-        )
+        gate.claim(tmp_path, signed, "f" * 64, grant)
+    assert not (tmp_path / "claimed.json").exists()
 
 
 def test_no_second_claim(tmp_path):

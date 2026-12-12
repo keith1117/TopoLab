@@ -151,8 +151,8 @@ def compare_guard(guard, first, last, paid, prior, total, limit):
     return total + len(windows)
 
 
-def inspect(folder, source, scope, material, full, worker, bundle):
-    case, seed, _, receipt, ref = material
+def inspect(folder, scope, material, full, worker, bundle):
+    case, seed, source, receipt, _ = material
     bound = n.packet(folder / "binding.json")
     method = f"Y/{seed}"
     private = Path(bound["private"])
@@ -224,7 +224,7 @@ def review(batch, directory, out, archive, bundle, scope, checkpoint):
     n.require(public == (archive is None), "wrong review scope")
     labels = rows.activity_labels(batch)
     prior = (None, None)
-    previous = total = polls = charged = 0
+    previous = total = polls = production_paid = audit_paid = 0
     pairs = []
     pending = {}
     reviewed = []
@@ -242,7 +242,7 @@ def review(batch, directory, out, archive, bundle, scope, checkpoint):
         case, seed, blob, receipt, ref = material
         worker = choose_worker(f"Y/{seed}", case.problem, uses_y_midplane)
         folder = directory / "rows" / f"{ix:03}"
-        packet, line, side, size, obs = inspect(folder, blob, scope, material, full, worker, bundle)
+        packet, line, side, size, obs = inspect(folder, scope, material, full, worker, bundle)
         paid = n.packet(folder / "clock.json")
         n.require(
             (paid["label"], paid["kind"], paid["index"]) == (label, kind, ix)
@@ -253,7 +253,7 @@ def review(batch, directory, out, archive, bundle, scope, checkpoint):
             "closed ordinal or byte count",
         )
         previous = paid["end_ns"]
-        charged += paid["charged_ns"]
+        production_paid += paid["charged_ns"]
         first, last = paid["first"], paid["last"]
         polls = compare_guard(
             n.packet(folder / "guard.json"), first, last, paid, prior, polls, 45 if public else 240
@@ -356,18 +356,25 @@ def review(batch, directory, out, archive, bundle, scope, checkpoint):
         )
         n.put(out / f"verified-{ix:03}.json", result)
         end = time.monotonic_ns()
+        charge = end - before + NS
+        audit_paid += charge
         n.put(
             out / f"fee-{ix:03}.json",
             dict(
                 index=ix,
                 end_ns=end,
                 start_ns=before,
-                charged_ns=end - before + NS,
+                charged_ns=charge,
                 receipt=n.digest(n.read(out / f"verified-{ix:03}.json")),
             ),
         )
         checkpoint()
         print("verified", ix, total, flush=True)
+    production = n.packet(directory / "result.json")["result"]
+    n.require(
+        production["paid_ns"] == production_paid and production["count"] == len(labels),
+        "reviewed production total differs from its row receipts",
+    )
     reference = archive.finish() if archive else None
     n.require(
         not pending
@@ -384,6 +391,7 @@ def review(batch, directory, out, archive, bundle, scope, checkpoint):
         pairs=len(pairs),
         independent_FEM=total,
         custody=reference,
-        paid_ns=charged,
+        paid_ns=audit_paid,
+        production_paid_ns=production_paid,
         guard_windows=polls,
     )

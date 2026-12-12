@@ -33,6 +33,24 @@ No numerical tolerance changed. Synthetic failures, development checks
 and corrections remain in the external Q software ledger. Repository
 checks and CI are recorded separately against the revisions tested.
 
+## Independent software review
+
+The original pricing entry accepted six-pair ledgers in the wrong order,
+an extra resource pair and missing audit success. It also applied
+method-only thresholds to the upper sensitivity result for seed 17.
+Eight negative and separation tests failed before correction and passed
+afterward. The pricing entry now checks the two ordered public sessions
+and repeat inputs. The point and upper-bound decisions share the same
+separate method, learning and family rules. A synthetic small-grid case
+fails the pooled method limit while retaining the family decision.
+
+A further regression found that the audit summary echoed production
+fees in the reader's own total. Both totals now reconcile against their
+respective rows. The original platform interval, launch fees and
+one-second charges are unchanged. These corrections preceded any
+public timing reservation or historical input access. The two original
+worker variants and all numerical tolerances are unchanged.
+
 ## Feasibility before admission
 
 | Planned batch | Scenario, seconds | Native cutoff, seconds |

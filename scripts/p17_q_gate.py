@@ -83,10 +83,6 @@ def grant_fields(role, commit, freeze, release, activation, producer):
     )
 
 
-def check_grant(value, *args):
-    n.require(value == grant_fields(*args), "invalid Q grant")
-
-
 def claim(directory, signed, signature, expected):
     n.require(
         not (directory / "closed.json").exists()

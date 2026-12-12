@@ -7,6 +7,7 @@ import traceback
 from pathlib import Path
 
 FIRST = time.monotonic()
+ROLE_OUTPUTS = {"producer": "output", "audit": "review"}
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 
@@ -31,7 +32,7 @@ def payload(folder, signature, role, deadline):
     spec, seal, _ = gate.validate_job(folder, signature)
     batch = spec["batch"]
     loc = scratch(spec["job"])
-    root = loc / ("output" if role == "producer" else "review")
+    root = loc / ROLE_OUTPUTS[role]
     owner = n.packet(folder / "outer-start.json")
     header = n.packet(loc / (role + "-command.json"))
     n.require(
@@ -105,7 +106,7 @@ def verify_role(loc, role, batch, signature):
     )
     tasks = rows.activity_labels("producer" if batch == "audit" else batch)
     count = len(tasks)
-    root = loc / ("output" if role == "producer" else "review")
+    root = loc / ROLE_OUTPUTS[role]
     start = n.packet(root / "began.json")
     end = n.packet(root / "result.json")
     n.require(
@@ -159,8 +160,7 @@ def verify_role(loc, role, batch, signature):
         )
         previous = paid["end_ns"] / 1e9
         total += paid["charged_ns"]
-    if role == "producer":
-        n.require(total == end["result"]["paid_ns"], "unpaid production")
+    n.require(total == end["result"]["paid_ns"], "role charge differs from its row receipts")
     stats["internal_charged_ns"] = total
     return stats
 
@@ -170,7 +170,7 @@ def command(loc, folder, role, signature, deadline):
     work.mkdir(mode=0o700)
     temp = loc / (role + "-home")
     temp.mkdir(mode=0o700)
-    output = loc / ("output" if role == "producer" else "review")
+    output = loc / ROLE_OUTPUTS[role]
     output.mkdir(mode=0o700)
     env = dict(PATH="/usr/bin:/bin", HOME=str(temp), TMPDIR=str(temp), **n.THREADS)
     argv = [
