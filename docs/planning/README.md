@@ -1,5 +1,13 @@
 # Planning index
 
+[Fixed P restricted historical development replay, calibration and admission](p17_runtime_e5_q_protocol.md)
+
+[Initial-state rule for fixed P under limited material volume](p17_runtime_e5_i_protocol.md)
+
+[Fixed P/17 runtime comparison, crossover design and sensitivity analyses](p17_runtime_e5_a_protocol.md)
+
+[Fixed P/17 public cold-process trial registrations and stop rules](p17_y_midplane_cold_e4_protocol.md)
+
 [R5 owner ruling, formal B, C reservation and confirmation gates](native_c_owner_authorization.md)
 
 [R4 contract for native C journal filing, formal B and the exposed panel](native_c_journal_return.md)

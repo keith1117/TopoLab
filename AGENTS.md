@@ -17,7 +17,7 @@ At session start, slice start and context recovery, read these files in order:
 
 ## Current state and execution entry
 
-Read the [R5 terminal report](docs/validation/native_c_r5_result.md) and latest external handoff before continuing. R5 completed formal B and C. Independent review rejected fixed H/17 on the exposed panel. Diagnose those exposed cases under the [failure and confirmation rules](docs/planning/native_c_row_return_authorization.md). Freeze a new candidate only with a specific, evidence-backed repair hypothesis. Fresh-sample confirmation requires full C acceptance.
+Read the [E5-Q protocol](docs/planning/p17_runtime_e5_q_protocol.md) and latest external handoff. Q requires protected software, independent exact public and resource checks and fresh role grants before one historical development replay. Never repeat an issued appointment. Only independent release opens E5-F. E3 remains the latest formal result. New cases, full B4 and B5 remain closed.
 
 The [B1 certificate](docs/validation/formal_input_receipt_certificate.md) remains issued with its lease released. Keep R2 and R3's stopped scientific leases in custody. R5 released its scientific lease. Each subsequent C needs its own contract, protected release and verified B. Uniform remains the default and full v2 remains open.
 

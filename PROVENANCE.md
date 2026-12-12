@@ -1853,3 +1853,53 @@ for the previous timeout remains unknown.
 ## December 2026 transverse-reflection development experiment
 
 TopoLab independently derived the half-domain load, conjugate displacement parity and design-gradient lifting from the existing Hex8 linear-elastic equations. The published [COMSOL antisymmetry boundary description](https://doc.comsol.com/6.4/doc/com.comsol.help.sme/sme_ug_solid.07.068.html) provided a terminology and boundary-condition cross-check. The software uses TopoLab's own element, solver, filter and OC implementations.
+
+## E5 public CPU runtime investigation
+
+The reference for the learned operator is the locked TopoLab ContextCNN on the
+arm64 CPU backend in the E3 environment. The E4 C prototype calls its five
+convolutions, four ReLUs and final sigmoid through ATen. The E5 public D
+prototype constructs the prescribed padded and dilated columns in x-fast
+order, uses the Accelerate single-precision BLAS product with the broadcast
+bias as the addend, and computes the vector exponential for the sigmoid with
+[SLEEF 3.8](https://github.com/shibatch/sleef/releases/tag/3.8). The SGEMM
+implementation comes from the system Accelerate framework. The column
+construction, forward driver and admission checks are independent TopoLab
+code. The public runtime study introduces no new upstream comparison.
+
+The external source for SLEEF is its
+[3.8 release archive](https://codeload.github.com/shibatch/sleef/tar.gz/refs/tags/3.8)
+under the Boost Software License 1.0. The source archive SHA-256 is
+`a12ccd50f57083c530e1c76f10d52865defbd19fc9e2c85b483493065709874a`.
+Keep the source, license, build evidence, headers and binary artifacts in the
+external public study. Build the arm64 position-independent static library in
+Release mode without LTO, DFT, quad, benchmarks, tests or GNU ABI libraries.
+Compile the TopoLab wrapper with Apple Clang, C17, `-O2`, `-ffp-contract=off`
+and `-fno-fast-math`. Strip unused symbols. The public single-entry build has
+SHA-256 `0b4447a355201c024d428b4d687632976375a89664ea9d7e5e485029d6f18c35`.
+That digest identifies this specific build only. Numerical admission requires
+byte equality of the raw F32 predictions, with a separate original CPU replay.
+An engineering build or a public comparison by itself confers no scientific
+or deployment approval.
+
+## E5-I initial state for fixed P
+
+The material-slack rule, public pressure checks and independent projection
+reader are original TopoLab work. The archived E3 development statistics
+motivated the rule. The public engineering stage used synthetic parameters
+and the previously recorded E5-A runtime. No external model, archived
+prediction field or new scientific problem was needed for this decision.
+See the [design](docs/planning/p17_runtime_e5_i_protocol.md) and
+[public results](docs/validation/p17_runtime_e5_i_result.md).
+
+## E5-Q restricted development software
+
+The isolated stage builder, Darwin observation code, single-use access
+controller, projection checks, trajectory reader and conditional timing
+forecast are original TopoLab work. The [Q protocol](docs/planning/p17_runtime_e5_q_protocol.md)
+binds the previous A and I implementations and the Apple and SLEEF
+dependencies described above. The two worker variants use explicit
+source edits to TopoLab's own protected files. Existing E3 files retain
+their original bytes. Only a separately approved local reader may use
+the specific E3 development fields. No third-party code or restricted
+scientific inputs are included in this release.

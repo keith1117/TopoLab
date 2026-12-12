@@ -1,5 +1,21 @@
 # Development history
 
+## 2026-12-12 UTC — Fixed P replay software and accounting plan
+
+E5-Q software separates the public model path from a single restricted replay of the original 54 exposed predictions. The 18-case E3 comparison remains the latest formal result. Require protected publication, independent exact-revision public checks, resource admission and fresh role grants before historical access. Uniform remains the default. [Software scope and estimates](validation/p17_runtime_e5_q_software.md)
+
+## 2026-12-12 UTC — Fixed P learned initialization under limited material volume
+
+Seven public groups on five synthetic problems produced 31 original records. The first independent reader timed out. A separately authorized read-only closeout verified the remaining eight, with all failures and expenses retained. Independent review admitted one initialization for a separate E5-Q development replay. Require a protected release, exact-revision public preflight and a new restricted read grant before any historical field. [E5-I engineering result](validation/p17_runtime_e5_i_result.md)
+
+## 2026-12-12 UTC — Fixed P/17 completed 40 public crossover blocks
+
+Public crossover measurements yielded 0.325940 s of effective small-grid savings per pair. E3-work estimates improved to 0.841490 / 0.841267 on small grids. Under observed half-domain solve drift the five-pair mean can exceed one. Independent review declined direct admission to E5-F. The authorized E5-I study must keep fixed P/17, uniform by default and a separate E5-Q gate for any new initialization. [E5-A public results](validation/p17_runtime_e5_a_result.md)
+
+## 2026-12-11 UTC — Fixed P/17 cold-start study stopped before release
+
+Two public engineering changes shortened isolated queries. The second saved more time for full uniform than for P/17. Repricing 401 historical queries left the small-grid and two-seed gates open. Independent review declined stage two. No new formal comparison was run. [E4 route decision](validation/p17_y_midplane_cold_e4_result.md)
+
 ## 2026-12-04 UTC — Fixed P/17 completed the 18-case exposed comparison
 
 Independent release reproduced the E2 fee in integer milliseconds. B passed and C completed 18 fresh references, 401 timed queries and 419 row audits. The complete method missed small-grid speed and the physics-heuristic comparison. Matched half-domain learning passed with 6.623 s saved. Both leases were released and the two archives verified. [E3 results and accounts](validation/p17_y_midplane_exposed18_e3_result.md)

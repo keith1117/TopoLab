@@ -1,5 +1,19 @@
 # Current project status
 
+**2026-12-12 UTC. E5-Q before scientific access.** E5-Q software separates the public model path from a single restricted replay of the original 54 exposed predictions. The 18-case E3 comparison remains the latest formal result. Require protected publication, independent exact-revision public checks, resource admission and fresh role grants before historical access. Uniform remains the default. Neither formal B/C nor new cases, full B4 or B5 have started. [Protocol](planning/p17_runtime_e5_q_protocol.md) · [Software evidence](validation/p17_runtime_e5_q_software.md)
+
+Independent review declined direct release from [E4](validation/p17_y_midplane_cold_e4_result.md)
+and [E5-A](validation/p17_runtime_e5_a_result.md). The [E5-I study](validation/p17_runtime_e5_i_result.md)
+admitted one initialization for this development check. At Q opening the
+known cumulative floor including its two-copy reservation was
+500,535.3937508311 billed seconds plus unpriced history. Retain prior
+failures, fees, closed leases and the B1 access boundary. See the
+[development history](development_history.md) for previous decisions.
+
+## Earlier snapshots
+
+The current decision above supersedes the scheduling instructions below.
+
 **2026-12-04 UTC. E3 completed all 419 independent row reviews.** Fixed P/17 passed first-attempt quality on all 18 exposed cases (16 original, two engineering-band, zero fallbacks). The complete method failed the small-grid timing thresholds and the fixed-control mean check. On five matched half-domain cases, learned initialization saved 6.623 s (8.762%) and passed both strict ratio tests. Seed 43 passed its regression gate and 29 failed. E3 closed at 17,248.567 billed seconds with both reader leases released. Uniform remains the default and fresh confirmation stays closed. [E3 terminal report](validation/p17_y_midplane_exposed18_e3_result.md)
 
 **2026-12-04 UTC.** The E2 observer returned complete candidate and exact-commit public controls. The registered exact independent checker exited 1 while comparing the saved binary64 fee with the exact millisecond fee. Formal B and C had zero dispatches. Both scientific verdicts remain indeterminate. E2 charged 336.229 seconds, bringing the known floor to 468,974.6507508311 billed seconds plus historical unpriced costs. [E2 terminal report and accounts](validation/p17_y_midplane_exposed18_e2_public_review_stop.md)

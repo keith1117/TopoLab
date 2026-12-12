@@ -1,0 +1,555 @@
+{
+  "active": {
+    "base": "4b5099d70346ae566947d3f839398953cc817ab4ce4b74e39da755a3db4f2668",
+    "edits": [
+      {
+        "lines": [
+          "    if role == \"candidate\":",
+          "        from topolab.p17_initial import VERSION, project_p17",
+          "",
+          "        state = sys._e5_call(\"project\", project_p17, case, raw)",
+          "        projected = state.learned",
+          "        initial = state.selected.design_density",
+          "        rule = {\"version\": VERSION, \"alpha\": state.alpha}",
+          "        if state.alpha < 1.0:",
+          "            rule.update(",
+          "                blended_design_density=initial.tolist(),",
+          "                blended_physical_density=state.selected.physical_density.tolist(),",
+          "            )",
+          "        packet[\"initialization_rule\"] = rule",
+          "    else:",
+          "        projected = sys._e5_call(\"project\", project_design_density, case, raw)",
+          "        initial = projected.design_density"
+        ],
+        "start": 246,
+        "stop": 248
+      },
+      {
+        "lines": [
+          "        \"projected_design_density\": projected.design_density.tolist(),"
+        ],
+        "start": 253,
+        "stop": 254
+      }
+    ],
+    "path": "scripts/p17_y_midplane_science.py",
+    "sha256": "e29ccf2f11c1633ce3561d94dc7f2b39bce6a2391ce6ffc36ca166e452af45bb"
+  },
+  "additional": {
+    "docs/planning/p17_m2_input_export_preparation_proposal.json": "f2ed2a971e9a3d76e0d5fba6123080b94feaf5dad384a1a8cad4ca4c3a43f1ad",
+    "pyproject.toml": "6b32d6c1b0f0134b17595262bc070aa9c29a49dcd5254f08bb805f0d3f86e06f",
+    "uv.lock": "9c84a5ab362e8848d7ccab0142e9fe33aee5700abf5866d843a4c9cb23920292"
+  },
+  "base": "431334b61a75d26e6c3847593699d762ed177cd9",
+  "common": {
+    "scripts/p17_exposed18_arm.py": {
+      "base": "d75ae5ff1a418e6f4b361795c0bea15952e5557b0b6e3c2bc20f9f460532b1b4",
+      "edits": [
+        {
+          "lines": [
+            "    load,"
+          ],
+          "start": 18,
+          "stop": 20
+        },
+        {
+          "lines": [
+            "    from topolab.e4_fixed import load_parameters",
+            "    return load_parameters(raw, identity, REPO, load(\"p17_m2_input_export\"))"
+          ],
+          "start": 36,
+          "stop": 40
+        },
+        {
+          "lines": [],
+          "start": 167,
+          "stop": 168
+        },
+        {
+          "lines": [],
+          "start": 172,
+          "stop": 174
+        },
+        {
+          "lines": [
+            "    from time import monotonic_ns",
+            "    events = []",
+            "    def call_clock(tag, function, *args, **kwargs):",
+            "        enter = monotonic_ns()",
+            "        try:",
+            "            return function(*args, **kwargs)",
+            "        finally:",
+            "            events.append((tag, enter, monotonic_ns()))",
+            "    sys._e5_call = call_clock"
+          ],
+          "start": 182,
+          "stop": 182
+        },
+        {
+          "lines": [
+            "    entered = monotonic_ns()"
+          ],
+          "start": 183,
+          "stop": 183
+        },
+        {
+          "lines": [
+            "    events.append((\"input\", entered, monotonic_ns()))"
+          ],
+          "start": 188,
+          "stop": 188
+        },
+        {
+          "lines": [
+            "    if \"torch\" in sys.modules:",
+            "        raise RuntimeError(\"unexpected training package import in CPU worker\")",
+            "    encode_start = monotonic_ns()"
+          ],
+          "start": 206,
+          "stop": 206
+        },
+        {
+          "lines": [
+            "    events.append((\"emit\", encode_start, monotonic_ns()))"
+          ],
+          "start": 208,
+          "stop": 208
+        },
+        {
+          "lines": [
+            "                \"e5_clocks_ns\": events,"
+          ],
+          "start": 218,
+          "stop": 218
+        }
+      ],
+      "sha256": "cc88b91185095250d89b0978ae74da25fd87a33393c55698580fc015a0e831c6"
+    },
+    "scripts/p17_m2_homotopy.py": {
+      "base": "3d7723e0f62f93036027fea25a1386079482bdc09a4818c518bdc5999cb5e7d9",
+      "edits": [
+        {
+          "lines": [
+            "    if method == \"uniform\":",
+            "        from topolab.e4_fixed import _raw_uniform, QueryResourceExceeded, TerminalWitness, select_terminal",
+            "        out_of_memory = MemoryError",
+            "    else:",
+            "        import torch",
+            "        from topolab.b2_5_evaluation import _predict, _raw_uniform",
+            "        from topolab.b2_9_vector_load import encode_vector_load_case",
+            "        from topolab.b3_queries import QueryResourceExceeded, TerminalWitness",
+            "        from topolab.b4_terminal_preservation import select_terminal",
+            "        out_of_memory = torch.OutOfMemoryError"
+          ],
+          "start": 154,
+          "stop": 159
+        },
+        {
+          "lines": [],
+          "start": 160,
+          "stop": 161
+        },
+        {
+          "lines": [
+            "            projected = sys._e5_call(\"project\", project_design_density, case, raw)"
+          ],
+          "start": 206,
+          "stop": 207
+        },
+        {
+          "lines": [
+            "                result = sys._e5_call(\"solve\", solve_problem, "
+          ],
+          "start": 222,
+          "stop": 223
+        },
+        {
+          "lines": [
+            "                sys._e5_call(\"verify\", validate_refinement_quality, case, result, reference)"
+          ],
+          "start": 242,
+          "stop": 243
+        },
+        {
+          "lines": [
+            "        except (MemoryError, out_of_memory, QueryResourceExceeded, TimeoutError):"
+          ],
+          "start": 257,
+          "stop": 258
+        }
+      ],
+      "sha256": "22ed1c0003221f1bb4431f1d0fe8127eb5893d63c3819c34a87a2304b1b14036"
+    },
+    "scripts/p17_m2_scientific_control.py": {
+      "base": "a75a514ad3d80d6c880bf37935ed33482cbe3356ac6c6f3e91ac0bce0939daad",
+      "edits": [
+        {
+          "lines": [
+            "        if self._current and self._current[ \"method\" ] == \"uniform\":",
+            "            from topolab.e4_fixed import QueryResourceExceeded",
+            "        else:",
+            "            from topolab.b3_queries import QueryResourceExceeded"
+          ],
+          "start": 535,
+          "stop": 536
+        },
+        {
+          "lines": [
+            "        if self._current and self._current[\"method\"] == \"uniform\":",
+            "            from topolab import e4_fixed as b2_5_evaluation",
+            "        else:",
+            "            from topolab import b2_5_evaluation",
+            "        from topolab import b4_polish, baselines, experiment, p17_m2_homotopy, simp"
+          ],
+          "start": 629,
+          "stop": 630
+        },
+        {
+          "lines": [
+            "        from topolab.e4_fixed import TerminalWitness"
+          ],
+          "start": 661,
+          "stop": 662
+        }
+      ],
+      "sha256": "1ebe4c2199d76f66e1ef0022921c1df98a425a64f30b991e7a9a4439ec988dbe"
+    },
+    "scripts/p17_y_midplane_science.py": {
+      "base": "110735c45c949a958bf3d2d4430a0b299ee5cdd533c01e48122f145c27e8b773",
+      "edits": [
+        {
+          "lines": [
+            "    from topolab.e4_fixed import _predict, _raw_uniform",
+            "    from topolab.e4_fixed import encode_vector_load_case",
+            "    from topolab.e4_fixed import TerminalWitness"
+          ],
+          "start": 218,
+          "stop": 221
+        },
+        {
+          "lines": [
+            "    from topolab.e4_fixed import select_terminal"
+          ],
+          "start": 222,
+          "stop": 223
+        },
+        {
+          "lines": [
+            "        model = sys._e5_call(\"weights\", load_model)",
+            "        raw = sys._e5_call(\"predict\", _predict, case, model, encoder=encode_vector_load_case)",
+            "    projected = sys._e5_call(\"project\", project_design_density, case, raw)"
+          ],
+          "start": 244,
+          "stop": 247
+        },
+        {
+          "lines": [
+            "        result = sys._e5_call(\"solve\", reduced_result, problem, initial, progress, packet, output)"
+          ],
+          "start": 261,
+          "stop": 262
+        },
+        {
+          "lines": [
+            "        result = sys._e5_call(\"solve\", solve_problem, "
+          ],
+          "start": 264,
+          "stop": 265
+        },
+        {
+          "lines": [
+            "            after = sys._e5_call(\"polish\", polish, case, before, lambda: progress(\"polish_checkpoint\"))"
+          ],
+          "start": 277,
+          "stop": 278
+        },
+        {
+          "lines": [
+            "        metrics = sys._e5_call(\"verify\", validate_refinement_quality, case, result, None)"
+          ],
+          "start": 302,
+          "stop": 303
+        }
+      ],
+      "sha256": "4b5099d70346ae566947d3f839398953cc817ab4ce4b74e39da755a3db4f2668"
+    },
+    "src/topolab/__init__.py": {
+      "base": "905c77f19a13c34c5f0be2f0fff914d12ccaadb3db407d525dc6f0d91e0db852",
+      "edits": [
+        {
+          "lines": [
+            "\"\"\"TopoLab package. Defer platform and training imports until requested.\"\"\"",
+            "from importlib import import_module",
+            "from typing import TYPE_CHECKING"
+          ],
+          "start": 0,
+          "stop": 1
+        },
+        {
+          "lines": [],
+          "start": 2,
+          "stop": 3
+        },
+        {
+          "lines": [],
+          "start": 68,
+          "stop": 77
+        },
+        {
+          "lines": [],
+          "start": 92,
+          "stop": 123
+        },
+        {
+          "lines": [],
+          "start": 160,
+          "stop": 161
+        },
+        {
+          "lines": [
+            "if TYPE_CHECKING:",
+            "    from topolab.api import create_app",
+            "    from topolab.jobs import (",
+            "        RunCursorError,",
+            "        RunManager,",
+            "        RunNotFoundError,",
+            "        RunPage,",
+            "        RunSnapshot,",
+            "        RunStatus,",
+            "        RunSummary,",
+            "    )",
+            "    from topolab.learned_evaluation import (",
+            "        M1_EVALUATION_VERSION,",
+            "        M1CaseResult,",
+            "        M1EvaluationError,",
+            "        M1LearnedCandidate,",
+            "        load_m1_candidate,",
+            "        run_learned_warm_start,",
+            "    )",
+            "    from topolab.m1_experiment import (",
+            "        M1_BOOTSTRAP_RESAMPLES,",
+            "        M1_BOOTSTRAP_SEED,",
+            "        M1_EVALUATION_INDEX_VERSION,",
+            "        M1_EXPERIMENT_VERSION,",
+            "        M1_STATISTICS_VERSION,",
+            "        M1EvaluationCaseRecord,",
+            "        M1EvaluationContext,",
+            "        M1EvaluationIndex,",
+            "        M1ExperimentError,",
+            "        M1ExperimentStatistics,",
+            "        M1LearnedAggregateStatistics,",
+            "        M1MethodStatistics,",
+            "        M1SplitStatistics,",
+            "        build_m1_evaluation_id,",
+            "        canonical_m1_evaluation_context_bytes,",
+            "        canonical_m1_evaluation_index_bytes,",
+            "        compute_m1_experiment_statistics,",
+            "        m1_evaluation_index_path,",
+            "        read_m1_evaluation_index,",
+            "        run_m1_experiment,",
+            "        write_m1_evaluation_index,",
+            "    )",
+            "    from topolab.persistence import RunStore, SqliteRunStore, StoredRun",
+            "    from topolab.training import (",
+            "        M1_ADAM_BETAS,",
+            "        M1_ADAM_EPSILON,",
+            "        M1_DATA_MANIFEST_SHA256,",
+            "        M1_HIDDEN_CHANNELS,",
+            "        M1_LOSS_VERSION,",
+            "        M1_MODEL_PARAMETER_COUNT,",
+            "        M1_MODEL_VERSION,",
+            "        M1_SEEDS,",
+            "        M1_TRAINING_CONTRACT,",
+            "        M1_TRAINING_CONTRACT_VERSION,",
+            "        M1DatasetError,",
+            "        M1DatasetSplit,",
+            "        M1EpochMetrics,",
+            "        M1FitResult,",
+            "        M1TensorDataset,",
+            "        M1TrainingContract,",
+            "        M1TrainingError,",
+            "        WarmStartCNN,",
+            "        build_m1_tensor_dataset,",
+            "        design_density_mse,",
+            "        fit_m1_model,",
+            "    )",
+            "    from topolab.training_artifacts import (",
+            "        M1_CHECKPOINT_ARTIFACT_VERSION,",
+            "        M1_SELECTION_ARTIFACT_VERSION,",
+            "        M1ArtifactError,",
+            "        M1CheckpointReference,",
+            "        M1RuntimeEnvironment,",
+            "        M1SelectionRecord,",
+            "        M1SelectionReference,",
+            "        canonical_selection_bytes,",
+            "        capture_m1_runtime,",
+            "        load_m1_model,",
+            "        read_m1_checkpoint,",
+            "        read_m1_selection,",
+            "        train_all_m1_seeds,",
+            "        write_m1_checkpoint,",
+            "        write_m1_fit_artifacts,",
+            "        write_m1_selection,",
+            "    )"
+          ],
+          "start": 188,
+          "stop": 229
+        },
+        {
+          "lines": [],
+          "start": 231,
+          "stop": 232
+        },
+        {
+          "lines": [
+            "",
+            "_LAZY = {",
+            "    \"M1ArtifactError\": \"topolab.training_artifacts\",",
+            "    \"M1CaseResult\": \"topolab.learned_evaluation\",",
+            "    \"M1CheckpointReference\": \"topolab.training_artifacts\",",
+            "    \"M1DatasetError\": \"topolab.training\",",
+            "    \"M1DatasetSplit\": \"topolab.training\",",
+            "    \"M1EpochMetrics\": \"topolab.training\",",
+            "    \"M1EvaluationCaseRecord\": \"topolab.m1_experiment\",",
+            "    \"M1EvaluationContext\": \"topolab.m1_experiment\",",
+            "    \"M1EvaluationError\": \"topolab.learned_evaluation\",",
+            "    \"M1EvaluationIndex\": \"topolab.m1_experiment\",",
+            "    \"M1ExperimentError\": \"topolab.m1_experiment\",",
+            "    \"M1ExperimentStatistics\": \"topolab.m1_experiment\",",
+            "    \"M1FitResult\": \"topolab.training\",",
+            "    \"M1LearnedAggregateStatistics\": \"topolab.m1_experiment\",",
+            "    \"M1LearnedCandidate\": \"topolab.learned_evaluation\",",
+            "    \"M1MethodStatistics\": \"topolab.m1_experiment\",",
+            "    \"M1RuntimeEnvironment\": \"topolab.training_artifacts\",",
+            "    \"M1SelectionRecord\": \"topolab.training_artifacts\",",
+            "    \"M1SelectionReference\": \"topolab.training_artifacts\",",
+            "    \"M1SplitStatistics\": \"topolab.m1_experiment\",",
+            "    \"M1TensorDataset\": \"topolab.training\",",
+            "    \"M1TrainingContract\": \"topolab.training\",",
+            "    \"M1TrainingError\": \"topolab.training\",",
+            "    \"M1_ADAM_BETAS\": \"topolab.training\",",
+            "    \"M1_ADAM_EPSILON\": \"topolab.training\",",
+            "    \"M1_BOOTSTRAP_RESAMPLES\": \"topolab.m1_experiment\",",
+            "    \"M1_BOOTSTRAP_SEED\": \"topolab.m1_experiment\",",
+            "    \"M1_CHECKPOINT_ARTIFACT_VERSION\": \"topolab.training_artifacts\",",
+            "    \"M1_DATA_MANIFEST_SHA256\": \"topolab.training\",",
+            "    \"M1_EVALUATION_INDEX_VERSION\": \"topolab.m1_experiment\",",
+            "    \"M1_EVALUATION_VERSION\": \"topolab.learned_evaluation\",",
+            "    \"M1_EXPERIMENT_VERSION\": \"topolab.m1_experiment\",",
+            "    \"M1_HIDDEN_CHANNELS\": \"topolab.training\",",
+            "    \"M1_LOSS_VERSION\": \"topolab.training\",",
+            "    \"M1_MODEL_PARAMETER_COUNT\": \"topolab.training\",",
+            "    \"M1_MODEL_VERSION\": \"topolab.training\",",
+            "    \"M1_SEEDS\": \"topolab.training\",",
+            "    \"M1_SELECTION_ARTIFACT_VERSION\": \"topolab.training_artifacts\",",
+            "    \"M1_STATISTICS_VERSION\": \"topolab.m1_experiment\",",
+            "    \"M1_TRAINING_CONTRACT\": \"topolab.training\",",
+            "    \"M1_TRAINING_CONTRACT_VERSION\": \"topolab.training\",",
+            "    \"RunCursorError\": \"topolab.jobs\",",
+            "    \"RunManager\": \"topolab.jobs\",",
+            "    \"RunNotFoundError\": \"topolab.jobs\",",
+            "    \"RunPage\": \"topolab.jobs\",",
+            "    \"RunSnapshot\": \"topolab.jobs\",",
+            "    \"RunStatus\": \"topolab.jobs\",",
+            "    \"RunStore\": \"topolab.persistence\",",
+            "    \"RunSummary\": \"topolab.jobs\",",
+            "    \"SqliteRunStore\": \"topolab.persistence\",",
+            "    \"StoredRun\": \"topolab.persistence\",",
+            "    \"WarmStartCNN\": \"topolab.training\",",
+            "    \"build_m1_evaluation_id\": \"topolab.m1_experiment\",",
+            "    \"build_m1_tensor_dataset\": \"topolab.training\",",
+            "    \"canonical_m1_evaluation_context_bytes\": \"topolab.m1_experiment\",",
+            "    \"canonical_m1_evaluation_index_bytes\": \"topolab.m1_experiment\",",
+            "    \"canonical_selection_bytes\": \"topolab.training_artifacts\",",
+            "    \"capture_m1_runtime\": \"topolab.training_artifacts\",",
+            "    \"compute_m1_experiment_statistics\": \"topolab.m1_experiment\",",
+            "    \"create_app\": \"topolab.api\",",
+            "    \"design_density_mse\": \"topolab.training\",",
+            "    \"fit_m1_model\": \"topolab.training\",",
+            "    \"load_m1_candidate\": \"topolab.learned_evaluation\",",
+            "    \"load_m1_model\": \"topolab.training_artifacts\",",
+            "    \"m1_evaluation_index_path\": \"topolab.m1_experiment\",",
+            "    \"read_m1_checkpoint\": \"topolab.training_artifacts\",",
+            "    \"read_m1_evaluation_index\": \"topolab.m1_experiment\",",
+            "    \"read_m1_selection\": \"topolab.training_artifacts\",",
+            "    \"run_learned_warm_start\": \"topolab.learned_evaluation\",",
+            "    \"run_m1_experiment\": \"topolab.m1_experiment\",",
+            "    \"train_all_m1_seeds\": \"topolab.training_artifacts\",",
+            "    \"write_m1_checkpoint\": \"topolab.training_artifacts\",",
+            "    \"write_m1_evaluation_index\": \"topolab.m1_experiment\",",
+            "    \"write_m1_fit_artifacts\": \"topolab.training_artifacts\",",
+            "    \"write_m1_selection\": \"topolab.training_artifacts\",",
+            "}",
+            "",
+            "def __getattr__(name: str) -> object:",
+            "    module = _LAZY.get(name)",
+            "    if module is None:",
+            "        raise AttributeError(f\"module {__name__!r} has no attribute {name!r}\")",
+            "    return getattr(import_module(module), name)",
+            "",
+            "",
+            "def __dir__() -> list[str]:",
+            "    return sorted(set(globals()) | set(_LAZY))"
+          ],
+          "start": 434,
+          "stop": 434
+        }
+      ],
+      "sha256": "0921370c370388f5c3fc782a4997faa7490ffc65c8dd77f4f12f42d3794724fe"
+    }
+  },
+  "core": "0674cd898c772fc424d37e5ca221cf633d0356ce65fb6f692366a447ce76a864",
+  "immutable": {
+    "scripts/p17_m2_input_export.py": "a8b370337d213baf077e02a6157dfbfddc8f15ec4988ccb622e9ac7fdfa755cf",
+    "src/topolab/api.py": "5bf79fbb064c53c3f1e3ad53932e37d7b451c1c7c3e6a65cabc822437f4ca0ad",
+    "src/topolab/b2_12_context_cnn.py": "063bfa622ee2da494b2582f761f2a8f925c9cbb97e1bdd0f7b29ecd969e6ad07",
+    "src/topolab/b2_4_labels.py": "0b2fb9971bf5e97b83308ac0d4dd786de97c2c79c59390bd1ce3d6bbd71e92c4",
+    "src/topolab/b2_5_evaluation.py": "366eeca1460fe912c0626fd8a9d7fd523f482356c9123c24d0a6ba93cefb4d54",
+    "src/topolab/b2_5_training.py": "d09ef28c7e460982b72929933611fa312525df4321d1c9ed96d2fc6c87ea164f",
+    "src/topolab/b2_6_trajectory.py": "dc47952230216bdfa84b988acdc8e56664822743bca3da737cdfd4bbefa9c4ed",
+    "src/topolab/b2_9_vector_load.py": "d7a89067773ba15870d927233c2ab3981967aea4b2dbbe0e601163978e8a4e60",
+    "src/topolab/b3_access.py": "af2417fc7587801a3b49ecb0c3df32c6353ed6d010e6ea91bc64653e8ec1abde",
+    "src/topolab/b3_artifacts.py": "3e5e76c72b2e4a798691773d3dd5593ef5369f7264fd468ce5f495518a6a2870",
+    "src/topolab/b3_catalog.py": "230312ddd883b2cc1bea32b8c6aab033db512266c247c9ecccd33e40875f5452",
+    "src/topolab/b3_dataset.py": "c921ef66c4fa17cb3e75021d1dda45a78db53c4b9f443d1eafd2860d49e3b953",
+    "src/topolab/b3_materialization.py": "d9c3fedabb0b0ef51105dfb00db5b76126040360342d9bed10694ea138b72abf",
+    "src/topolab/b3_queries.py": "648b2cd8d9cbf69d341122eaa20d066e61876e2b2781943f6329146783ff0724",
+    "src/topolab/b3_training.py": "c2e5c43c89bed2edc4599ff5be04c5805fc99b54501a6580bcd5f24d81cba02f",
+    "src/topolab/b3_training_artifacts.py": "df3b440f6a8401c239715829f7d82791ec7aae8c4b24280f27a323f961722314",
+    "src/topolab/b4_confirmation.py": "30010b0c13fae7a41319ec7942600166739fd90484e58134ea5d6f1736790a0d",
+    "src/topolab/b4_polish.py": "ee95ee91bc5cc262e9b988f715b52a6ebf57d94ae3e0d3f5439c39d6f9e0d42c",
+    "src/topolab/b4_polish_probe.py": "8606ce22d0a6fa3e0f82ae53d5e4949e9e93c5e2f43c417d68fe4e4a1854277c",
+    "src/topolab/b4_rollback.py": "6e412b7021abc91dc0abe74c2f5f5d811083f35122bcaf5ab6ed6c221696d6ee",
+    "src/topolab/b4_rollback_confirmation.py": "db77bdf3e4e73532ea5b6605c0794d5c800ddfd587da4f1b976fa26a5e171f61",
+    "src/topolab/b4_telemetry.py": "1491bdf4498094d6f5329868771df6d894f4085616b425674be6b132f377b0fd",
+    "src/topolab/b4_terminal_preservation.py": "f9c7b940cee7ba30b3596c55304eef8315203849c42d79da267feb5418dfe4aa",
+    "src/topolab/b4_weighted_terminal.py": "ad882c6c7317ed07d8e5f9432706d24a3c94660a72613e3f954603550b63e2b4",
+    "src/topolab/baselines.py": "11892b318a90f14347bf985cc8fb54f40a1b95b8156924e5a3be794f78af4307",
+    "src/topolab/catalog.py": "f1754416ed69053932438253117e788814b153e84b032e8f22c93d52e362e5a0",
+    "src/topolab/dataset.py": "817f5489adbce61f6ae072f64cf48fb55c4a918d7aaaa7ddf56387658ff9091c",
+    "src/topolab/dataset_cli.py": "b9fc30e67a4f2001c144b74743933c9a2b2541714bcd8a76983d4f516dc97dcd",
+    "src/topolab/experiment.py": "1b05709a31932cbe39be4c1bf6d882317fbabf99a4008950c007bceeac1bb8c5",
+    "src/topolab/fem.py": "bf525efabd55091ef68893aa82ad8d10d4fa99314c3ef2cd348593abeb14cdc0",
+    "src/topolab/jobs.py": "bf0033b263feefb0f5e5f9a3ffbf6cfc658fdddf96903f04fc25ffb5308c5187",
+    "src/topolab/label_artifacts.py": "a66e8c0e7feb1947f6eb82c0196390c8033ab365fb930c1e2d3cf56105933f6e",
+    "src/topolab/labels.py": "4dc888b9de81a14bf420b159b21a9e9608833d4cc440139eb3c77d16750c16a6",
+    "src/topolab/learned_evaluation.py": "f4badcaff8f655b1394debc856ff6b633fe4d561aff3e1310c1e8a4762b7e674",
+    "src/topolab/m1_experiment.py": "09d719a582ef0fdf88ae4d6c85b4dcbe9410778614f3e6b04f3d117f9128a869",
+    "src/topolab/m2_dataset.py": "397d2301a8ea200aa2ec65e28503d00d1fe5445c40433dde89c4615e0d57d53b",
+    "src/topolab/materialization.py": "0c1313363ea0820ddc5b1138d64a4357895444fb6d3ef855626c0324f4ea9519",
+    "src/topolab/mesh.py": "966f00630387b3513165df32684ac1e3007bf2a9d331def0b21ee4164ca16440",
+    "src/topolab/model.py": "ababba0fc7b8f46e135dfabc5f65a3422a90b834ee3da51bcb7cde85615c265e",
+    "src/topolab/p17_initial.py": "1ed11b406bfad6614402c89f7267d72c6fc4677bd3ccf929ee3bd277364fa176",
+    "src/topolab/p17_m2_homotopy.py": "16f334f811f3451a61ed4ee272a2107055d851982e855b8de13ab42029461846",
+    "src/topolab/persistence.py": "d54fb1698aa8654ed152717afcee033e9ad677f48d0f8a7c63c7de5391bdf010",
+    "src/topolab/problem.py": "fbc501cd733195049dd23b76d254b2215db7e1d7aa7a7af674fc88e591dbdef3",
+    "src/topolab/run_migrations.py": "671ccde6e4d12525ff1d840193fa73b360de00f81302cf023ff0918114b3fc58",
+    "src/topolab/simp.py": "35e1e990b1485145a1746aa52096bab7f19070ef4870ada0336e7e6561936248",
+    "src/topolab/training.py": "f1972308ec8a02aebb342dbacdf9efd2028dcb6fa29f215354f5dda59b7ed2c8",
+    "src/topolab/training_artifacts.py": "a99ad7a84f07c95347d1b65cef70c9d23c5f051ad0801c7b3da148957c277b91",
+    "src/topolab/worker_protocol.py": "67779e5a18bc1497796af2cd6f767dbf40a7dee348b52b4e2656740f9f4ed7b7",
+    "src/topolab/y_midplane.py": "2d5f64b6de4d51fbeed45252696f81e03e8eb1faf1ab4830e9b31ceb24ae86dc",
+    "src/topolab/y_midplane_trajectory.py": "4a652a8376da7ef0a79ef5b003c1b1b2ff9d64d6338fdf701c1b47928fe7b7d0"
+  },
+  "schema": "topolab.p17.e5-source.1"
+}
