@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-12 UTC — Fixed P/17 development replay stopped before dispatch
+
+Independent review closed E5-Q before the protected public workload could start. None of 885 four-window groups met the host conditions. The candidate passed its public pairs. The 54 historical replays and E5-F remain unmeasured. The cumulative floor is 500,719.3067508311 billed seconds plus unpriced history. E3 remains the latest formal result. [Independent decision and accounts](validation/p17_runtime_e5_q_result.md)
+
 ## 2026-12-12 UTC — Fixed P replay software and accounting plan
 
 E5-Q software separates the public model path from a single restricted replay of the original 54 exposed predictions. The 18-case E3 comparison remains the latest formal result. Require protected publication, independent exact-revision public checks, resource admission and fresh role grants before historical access. Uniform remains the default. [Software scope and estimates](validation/p17_runtime_e5_q_software.md)

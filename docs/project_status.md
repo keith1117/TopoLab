@@ -1,14 +1,10 @@
 # Current project status
 
-**2026-12-12 UTC. E5-Q before scientific access.** E5-Q software separates the public model path from a single restricted replay of the original 54 exposed predictions. The 18-case E3 comparison remains the latest formal result. Require protected publication, independent exact-revision public checks, resource admission and fresh role grants before historical access. Uniform remains the default. Neither formal B/C nor new cases, full B4 or B5 have started. [Protocol](planning/p17_runtime_e5_q_protocol.md) · [Software evidence](validation/p17_runtime_e5_q_software.md)
+**2026-12-12 UTC. Fixed P/17 development replay stopped before dispatch** Independent review closed E5-Q before the protected public workload could start. None of 885 four-window groups met the host conditions. The candidate passed its public pairs. The 54 historical replays and E5-F remain unmeasured. The cumulative floor is 500,719.3067508311 billed seconds plus unpriced history.
 
-Independent review declined direct release from [E4](validation/p17_y_midplane_cold_e4_result.md)
-and [E5-A](validation/p17_runtime_e5_a_result.md). The [E5-I study](validation/p17_runtime_e5_i_result.md)
-admitted one initialization for this development check. At Q opening the
-known cumulative floor including its two-copy reservation was
-500,535.3937508311 billed seconds plus unpriced history. Retain prior
-failures, fees, closed leases and the B1 access boundary. See the
-[development history](development_history.md) for previous decisions.
+E3 remains the latest formal panel. Uniform remains the default. Fixed P/17, full v2 and independent confirmation remain open. Keep the original scientific and process failures, charges and unpriced costs. Formal B and C under E5-F remain unmeasured. See the [independent decision and accounts](validation/p17_runtime_e5_q_result.md), the [software study](validation/p17_runtime_e5_q_software.md) and the [development history](development_history.md).
+
+A future proposal should first demonstrate repeatable access to a quiet native M2 under the unchanged readiness rule. No new execution is authorized. New samples and full B4/B5 remain closed.
 
 ## Earlier snapshots
 
