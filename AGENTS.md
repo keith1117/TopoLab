@@ -17,7 +17,7 @@ At session start, slice start and context recovery, read these files in order:
 
 ## Current state and execution entry
 
-Read the [E6 decision](docs/validation/p17_admission_e6_result.md) and external terminal handoff. Independent review stopped the host diagnostic before sampling. E6-P, Q and F remain unmeasured. Keep the original failures and all closed attempts, budgets and lease dispositions. E3 remains the latest formal panel. No further calls, B1 access, new samples or full B4/B5 are authorized.
+Read the [E7 decision](docs/validation/p17_observer_e7_result.md) and external terminal handoff. The ordinary-user census passed T. H exhausted one sequence and stopped during the second on a missing birth in the outer RSS record. No further observations, P/Q/F, B1 access, new samples or full B4/B5 are authorized. E3 remains the last formal panel. Preserve all failures, closed accounts, attempts and lease dispositions.
 
 The [B1 certificate](docs/validation/formal_input_receipt_certificate.md) remains issued with its lease released. Keep R2 and R3's stopped scientific leases in custody. R5 released its scientific lease. Each subsequent C needs its own contract, protected release and verified B. Uniform remains the default and full v2 remains open.
 

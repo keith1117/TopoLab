@@ -1903,3 +1903,17 @@ source edits to TopoLab's own protected files. Existing E3 files retain
 their original bytes. Only a separately approved local reader may use
 the specific E3 development fields. No third-party code or restricted
 scientific inputs are included in this release.
+
+## E7 process observation and historical comparison
+
+The ordinary-user competition check, supervised fixtures and reporting
+tools were developed for TopoLab outside the repository. They used the
+protected E5 supervisor and the project's archived public observations.
+Apple's published [process enumeration](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/proc_info.c#L337-L366),
+[system-control interface](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_sysctl.c#L1129-L1177)
+and [suspended launch behavior](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_exec.c#L2069-L2078)
+informed the interface design. No Apple source was incorporated. Those
+sources do not identify the exact running kernel or resolve the E6
+permission denial. The [E7 report](docs/validation/p17_observer_e7_result.md)
+uses the existing E3–E6 scalar records and new non-scientific T and H
+evidence. It adds no new model, scientific input or solver behavior.

@@ -1,5 +1,9 @@
 # Development history
 
+## 2026-12-15 UTC — Fixed P/17 host observation stopped during the second sequence
+
+The E7 census found all 12 controlled positive entries with zero false positives in four controls. One complete host sequence missed all 237 rolling groups. The next stopped at a missing birth in the outer RSS record after 42 windows. Independent review closed H without permission for pricing, replay or formal work. T and H together cost 1,970.197 seconds. [Protocol](planning/p17_observer_e7_protocol.md) · [Decision](validation/p17_observer_e7_result.md) · [中文报告](validation/p17_observer_e7_result.zh.md)
+
 ## 2026-12-12 UTC — Fixed P/17 host diagnostic stopped before sampling
 
 The E6 wrapper could not obtain the census helper’s birth identity. Independent review closed H after one charged diagnostic and zero windows. The 264.117 seconds include the H archive. Only R closeout followed. No scientific result changed. [Protocol](planning/p17_admission_e6_protocol.md) · [Decision](validation/p17_admission_e6_result.md) · [中文报告](validation/p17_admission_e6_result.zh.md)
