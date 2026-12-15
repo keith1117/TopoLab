@@ -1,5 +1,7 @@
 # Planning index
 
+[E7 ordinary-user census, independent supervision and repeated host admission](p17_observer_e7_protocol.md)
+
 [E6 host admission registration, evidence requirements and stop conditions](p17_admission_e6_protocol.md)
 
 [Fixed P restricted historical development replay, calibration and admission](p17_runtime_e5_q_protocol.md)
