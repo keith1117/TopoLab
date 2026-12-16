@@ -1,5 +1,16 @@
 # Validation evidence index
 
+## Start here
+
+- [Existing v1 release](v1_release_validation.md) and [clean Linux application check](a1_4_clean_linux_smoke.md)
+- [Last formal evaluation (E3)](p17_y_midplane_exposed18_e3_result.md) and [last host admission decision (E7)](p17_observer_e7_result.md)
+- [Plan B acceptance criteria](../planning/TopoLab_portfolio_delivery.md) and [current delivery checklist](../project_status.md)
+
+The research track is paused. Historical results keep their original scope.
+Plan B requires evidence for its own deliverables.
+
+## Earlier evidence and decisions
+
 - [E7 observer tests and repeated admission stop](p17_observer_e7_result.md) · [中文报告](p17_observer_e7_result.zh.md) · [逐例和对照附表](p17_observer_e7_appendix.zh.md)
 
 - [E6 host diagnostic decision and evidence](p17_admission_e6_result.md) · [中文报告](p17_admission_e6_result.zh.md) · [逐例和对照附表](p17_admission_e6_appendix.zh.md)

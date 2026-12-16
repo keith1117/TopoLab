@@ -1,5 +1,13 @@
 # Development history
 
+## 2026-12-16 UTC — Adopted Plan B for portfolio delivery
+
+The [delivery plan](planning/TopoLab_portfolio_delivery.md) and
+[checklist](project_status.md) define completion through a reproducible local
+demonstration. The v2 research track paused with its original criteria unmet.
+This decision changes planning and navigation only. It adds no feature and
+opens no experiment.
+
 ## 2026-12-15 UTC — Fixed P/17 host observation stopped during the second sequence
 
 The E7 census found all 12 controlled positive entries with zero false positives in four controls. One complete host sequence missed all 237 rolling groups. The next stopped at a missing birth in the outer RSS record after 42 windows. Independent review closed H without permission for pricing, replay or formal work. T and H together cost 1,970.197 seconds. [Protocol](planning/p17_observer_e7_protocol.md) · [Decision](validation/p17_observer_e7_result.md) · [中文报告](validation/p17_observer_e7_result.zh.md)

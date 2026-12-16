@@ -1,5 +1,20 @@
 # Planning index
 
+## Current delivery
+
+Start with [Plan B](TopoLab_portfolio_delivery.md) or the
+[中文计划](TopoLab_portfolio_delivery.zh.md). The first section of
+[project status](../project_status.md) records progress and the next task.
+The project can finish as a working local demonstration without proving an
+AI speed advantage. No new software version has been declared.
+
+## Research archive
+
+The [v2 roadmap](TopoLab_v2_development_roadmap.md) is paused with its
+criteria unmet. The entries below preserve earlier decisions, even when
+they say “current” or “next”. They grant no permission to resume work.
+See the [evidence index](../validation/README.md) for actual outcomes.
+
 [E7 ordinary-user census, independent supervision and repeated host admission](p17_observer_e7_protocol.md)
 
 [E6 host admission registration, evidence requirements and stop conditions](p17_admission_e6_protocol.md)
@@ -117,15 +132,12 @@ implementation or formal activation; route decision after two target non-admissi
 Previous [v1 custody protocol](p17_m2_local_input_version_protocol.md) and closed
 preparation retain bytes and no allowances transfer.
 
-The English v2 roadmap is the working development plan. Start with
-[current status](../project_status.md) for the latest result and permitted next
-slice. English/Chinese overall plans stay here alongside frozen slice protocols.
-
-The owner-approved [delivery reassessment](TopoLab_v2_delivery_reassessment.md)
-and [Chinese companion](TopoLab_v2_交付复盘与后续开发约束.md) are required reading.
-The2026-10-16 documentation consolidation makes development methods effective:
-acceptance/resource specification before algorithms, public debug before freeze,
-blocker-based progress and bounded hypothesis/confirmation stages. Scientific
+The English v2 roadmap, the [delivery reassessment](TopoLab_v2_delivery_reassessment.md)
+and its [Chinese companion](TopoLab_v2_交付复盘与后续开发约束.md) record the
+earlier research schedule and methods.
+The 16 October 2026 consolidation established these research methods.
+Specify acceptance and resources before choosing algorithms, debug public software before freeze,
+measure progress on the blocker and bound each test and confirmation stage. Scientific
 quality/reliability/speed questions remain pending advice in
 [roadmap Section6](TopoLab_v2_development_roadmap.md#6-current-sequence-after-the-delivery-reassessment).
 Its resource row records the later prospective B adoption only, without host
@@ -217,21 +229,22 @@ retain their historical bytes. No default R/v4; no diagnostic execution now.
 
 | Plan | English working document | Chinese reading companion |
 |---|---|---|
+| Current portfolio delivery | [Plan B](TopoLab_portfolio_delivery.md) | [方案 B](TopoLab_portfolio_delivery.zh.md) |
 | Admissions context | [Assessment](TopoLab_admissions_fit_assessment.md) | [美研申请匹配度评估](TopoLab_美研申请匹配度评估.md) |
 | Numerical implementation | [Reimplementation strategy](TopoLab_reimplementation_strategy.md) | [数值核心重写策略](TopoLab_数值核心重写策略.md) |
 | Timeline and resources | [Timeline](TopoLab_development_timeline_and_resources.md) | [开发周期与资源评估](TopoLab_开发周期与资源评估.md) |
-| Active v2 delivery | [Development roadmap](TopoLab_v2_development_roadmap.md) | [开发路线图](TopoLab_v2_开发路线图.md) |
+| Archived v2 research | [Development roadmap](TopoLab_v2_development_roadmap.md) | [开发路线图](TopoLab_v2_开发路线图.md) |
 | B prospective resource assurance | [Complete metric adopted prospectively; environment unadmitted](TopoLab_v2_development_roadmap.md#b-resource-assurance-specification) | [前瞻采用规格及宿主证据交接](TopoLab_v2_开发路线图.md#b-前瞻资源保证规格) |
-| Mandatory delivery reassessment | [Retained retrospective and effective development methods](TopoLab_v2_delivery_reassessment.md) | [交付复盘与后续开发约束](TopoLab_v2_交付复盘与后续开发约束.md) |
-| R1 delivery decision and execution plan | [Acceptance, three routes and historical D1 proposal](TopoLab_v2_delivery_execution_plan.md) | [当前中文结论与唯一下一步](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
-| Rescue-program closure history | [Owner decision and full-v2 handoff](TopoLab_v2_rescue_program_closure_handoff.md) | [当前中文排期](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
+| v2 delivery reassessment | [Retrospective and research methods](TopoLab_v2_delivery_reassessment.md) | [交付复盘与后续开发约束](TopoLab_v2_交付复盘与后续开发约束.md) |
+| R1 delivery decision and execution plan | [Acceptance, three routes and historical D1 proposal](TopoLab_v2_delivery_execution_plan.md) | [当时的结论与后续安排](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
+| Rescue-program closure history | [Owner decision and full-v2 handoff](TopoLab_v2_rescue_program_closure_handoff.md) | [当时的安排](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
 | Solver-internal learning inception | [Single-candidate resource-admission rejection](TopoLab_v2_solver_internal_learning_route_decision.md) | [淘汰结论与所有者决定](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
-| I1 bounded native software | [Approved software/resource protocol](i1_bounded_native_software_protocol.md), [contract](i1_bounded_native_software_contract.json), [native source guide](../../native/i1/README.md) | [当前停止与所有者决定](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
-| P/17 bounded-runtime penalty homotopy | [Finite implementation, resource admission and later pilot proposal](TopoLab_v2_P17_bounded_homotopy_proposal.md) | [提案历史与当前决定](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
+| I1 bounded native software | [Approved software/resource protocol](i1_bounded_native_software_protocol.md), [contract](i1_bounded_native_software_contract.json), [native source guide](../../native/i1/README.md) | [当时的停止决定](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
+| P/17 bounded-runtime penalty homotopy | [Finite implementation, resource admission and later pilot proposal](TopoLab_v2_P17_bounded_homotopy_proposal.md) | [提案与当时的决定](TopoLab_v2_开发路线图.md#6-推荐执行顺序) |
 
-## Current finite proposals and stopped R identity
+## Historical finite proposals and stopped R identity
 
-| Proposal | Documents | Current boundary |
+| Proposal | Documents | Boundary at the time |
 |---|---|---|
 | New R-CUSTODY finite writer-runtime check | [Authority and findings](p17_m2_source_custody_export_protocol.md), [JSON](p17_m2_source_custody_export_protocol.json) |747.144801625/1200s/no reset; actual iCloud scoped control and OneDrive current mapping missing; formal0/6/NO_SOURCE_ADMISSION_KEEP_STOP; [report](../validation/p17_m2_source_custody_export.md) |
 | New R-STABLE source control and restricted export | [Finite proposal](p17_m2_source_stability_export_proposal.md), [JSON](p17_m2_source_stability_export_proposal.json) | Original proposal snapshot preserved; subsequent approved [protocol](p17_m2_source_stability_export_protocol.md)/[JSON](p17_m2_source_stability_export_protocol.json); [software/zero-launch outcome](../validation/p17_m2_source_stability_export.md) NO_SOURCE_ADMISSION_KEEP_STOP |
@@ -246,7 +259,7 @@ promises of a completion date or empirical acceleration.
 
 ## Frozen slice protocols
 
-The latest completed numerical/audit slice is [B4.30](b4_30_paid_continuation_protocol.md); its report preserves the failed repair Gate and every historical failure.
+The [B4.30 protocol](b4_30_paid_continuation_protocol.md) and its report preserve the failed repair decision and earlier failures.
 
 These preregistrations stay in GitHub so declared methods, populations, resource
 caps and stop rules remain reviewable before execution. Keep existing paths and

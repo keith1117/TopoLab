@@ -1,16 +1,17 @@
 # Documentation guide
 
-TopoLab is in active v2 development. Uniform initialization remains the default;
-learned acceleration and full flagship delivery require the later evidence Gates.
-Start with [project status](project_status.md) for the current stopping boundary.
+The current goal is a local demonstration with reproducible results. Start
+with the [delivery checklist](project_status.md). Uniform initialization
+remains the default. The v2 research track is paused with its criteria intact.
 
 ## Choose an entry point
 
 | Purpose | Read |
 |---|---|
 | Run or understand the local application | [Getting started](getting_started.md), [recorded demo](demo.md), [architecture](architecture.md), [frontend](frontend.md) |
-| Continue development or hand off | [English delivery reassessment and handoff](planning/TopoLab_v2_delivery_reassessment.md) ([中文阅读版](planning/TopoLab_v2_交付复盘与后续开发约束.md)), [current status](project_status.md), [English v2 roadmap](planning/TopoLab_v2_development_roadmap.md) |
-| Review delivery feasibility and the current route decision | [P/17 bounded-runtime homotopy proposal](planning/TopoLab_v2_P17_bounded_homotopy_proposal.md), [prior learning-candidate elimination](planning/TopoLab_v2_solver_internal_learning_route_decision.md), [rescue-program closure](planning/TopoLab_v2_rescue_program_closure_handoff.md), [R1 execution plan](planning/TopoLab_v2_delivery_execution_plan.md), [D1 resource-admission stop](validation/d1_physics_resource_feasibility.md) |
+| Continue development or hand off | [Plan B](planning/TopoLab_portfolio_delivery.md) ([中文阅读版](planning/TopoLab_portfolio_delivery.zh.md)), [current status](project_status.md) |
+| Understand the research decision | [Last formal results](validation/p17_y_midplane_exposed18_e3_result.md), [host admission stop](validation/p17_observer_e7_result.md), [archived v2 roadmap](planning/TopoLab_v2_development_roadmap.md), [earlier reassessment](planning/TopoLab_v2_delivery_reassessment.md) ([中文阅读版](planning/TopoLab_v2_交付复盘与后续开发约束.md)) |
+| Trace earlier feasibility decisions | [P/17 bounded-runtime homotopy proposal](planning/TopoLab_v2_P17_bounded_homotopy_proposal.md), [prior learning-candidate elimination](planning/TopoLab_v2_solver_internal_learning_route_decision.md), [rescue-program closure](planning/TopoLab_v2_rescue_program_closure_handoff.md), [R1 execution plan](planning/TopoLab_v2_delivery_execution_plan.md), [D1 resource-admission stop](validation/d1_physics_resource_feasibility.md) |
 | Review I1 software and its resource UNKNOWN stop | [Software/resource protocol](planning/i1_bounded_native_software_protocol.md), [contract](planning/i1_bounded_native_software_contract.json), [source guide](../native/i1/README.md), [implementation report](validation/i1_bounded_native_software.md), [independent review](validation/i1_independent_resource_review.md) |
 | Browse overall plans and preregistrations | [Planning index](planning/README.md) |
 | Inspect positive and negative evidence | [Validation index](validation/README.md), [development history](development_history.md) |
@@ -25,7 +26,7 @@ projection, termination and quality semantics. The [platform contract](platform_
 and [run ownership](run_ownership.md) define execution and recovery boundaries.
 [Development environment](development_environment.md) records the local setup.
 
-The current formal ML program is defined by the [B3 experiment contract](b3_experiment_contract.md),
+The archived ML program includes the [B3 experiment contract](b3_experiment_contract.md),
 [training contract](b3_training_contract.md) and [screening contract](b3_screening_contract.md).
 Later bounded interventions have their own [slice protocols](planning/README.md).
 Historical [M0](ml_experiment_contract.md), [M1](m1_training_contract.md),
@@ -34,11 +35,11 @@ remain public evidence, each with its original outcome and exposure boundary.
 
 ## Document responsibilities
 
-README is the stable public entry point. Current status records the latest result
-and next slice. AGENTS.md records working constraints and the reading order. The
-roadmap defines Gate order and remaining delivery conditions. Development history
-preserves the chronology; protocols and validation reports preserve the experiment
-commitments and evidence. Directory indices help readers find these records.
+README is the public entry point. Plan B defines completion. The first section
+of project status records progress, evidence, hours and the next task.
+AGENTS.md records working constraints and the reading order. Development history
+preserves the chronology. The v2 roadmap, protocols and validation reports
+preserve the research criteria, commitments and evidence.
 
 Update the current status and relevant indices when closing a slice. Add one
 history entry, preserve the original protocols/results, and avoid copying the

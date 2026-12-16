@@ -1,5 +1,10 @@
 # TopoLab v2 Development Roadmap
 
+> **Research archive · 16 December 2026.** Work on full v2 is paused.
+> Its acceptance criteria remain unmet. Earlier schedules and proposed next
+> steps below are historical. Follow [Plan B](TopoLab_portfolio_delivery.md)
+> and [current status](../project_status.md) for delivery.
+
 **E7 route decision.** The ordinary-user competition check passed the controlled batches. The only complete host sequence had pageouts in every four-window group. A missing birth for an indirect disappearance stopped independent RSS verification in the second sequence. No later sequence, pricing, replay or formal work is authorized. A future proposal should first test a durable outer observation of each suspended helper before release. The unchanged host rule would still require separate evidence of repeated admission. E3 remains the last panel and uniform the default. [Protocol](p17_observer_e7_protocol.md) · [Decision](../validation/p17_observer_e7_result.md)
 
 **E6 route decision.** Independent review stopped H before the first host window because a required helper identity could not be recovered. Only R closeout followed. Keep E3 as the last formal panel and uniform as default. Any future proposal must first establish complete nonprivileged process accounting, then obtain independent permission to test repeated admission under the unchanged host conditions. Public pricing, restricted replay and formal B/C remain unmeasured for E6. No new execution follows. [Host protocol](p17_admission_e6_protocol.md) · [Decision and evidence](../validation/p17_admission_e6_result.md)
