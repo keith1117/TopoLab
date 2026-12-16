@@ -1,25 +1,46 @@
 # TopoLab agent instructions
 
-## Read before starting work
+## Active delivery and handoff
 
-At session start, slice start and context recovery, read these files in order:
+Follow the [portfolio delivery plan (Plan B)](docs/planning/TopoLab_portfolio_delivery.md)
+([中文阅读版](docs/planning/TopoLab_portfolio_delivery.zh.md)). Finish a local
+demonstration with real, comparable results and a reproducible walkthrough.
+The v2 research track is archived in place. Its acceleration criteria remain
+unmet and do not gate Plan B. Uniform initialization remains the default.
+
+At session start, slice start and context recovery, read in order:
 
 1. `PROVENANCE.md`
 2. `docs/numerical_conventions.md`
 3. `docs/reference_baseline.md`
-4. `docs/planning/TopoLab_reimplementation_strategy.md`
-5. `docs/planning/TopoLab_development_timeline_and_resources.md`
-6. `docs/planning/TopoLab_v2_delivery_reassessment.md` (English working reference)
-7. `docs/planning/TopoLab_v2_development_roadmap.md`
-8. `docs/project_status.md`
-9. The contracts and latest validation reports relevant to the requested slice.
-10. `docs/repository_policy.md` before staging or publishing changes.
+4. [English Plan B](docs/planning/TopoLab_portfolio_delivery.md) for scope and completion criteria
+5. The first section of [project status](docs/project_status.md) for progress, hours and next work
+6. The contracts and latest validation reports relevant to the requested change
+7. [Repository policy](docs/repository_policy.md) before staging or publishing changes
 
-## Current state and execution entry
+Check the checkout against protected main. Preserve local edits. Follow the
+owner's current scope. A request to continue Plan B resumes only the next
+unfinished item in current status, subject to the plan's stop rules. Record
+evidence, hours and remaining gaps there. Do not infer permission to implement
+features from a planning request.
 
-Read the [E7 decision](docs/validation/p17_observer_e7_result.md) and external terminal handoff. The ordinary-user census passed T. H exhausted one sequence and stopped during the second on a missing birth in the outer RSS record. No further observations, P/Q/F, B1 access, new samples or full B4/B5 are authorized. E3 remains the last formal panel. Preserve all failures, closed accounts, attempts and lease dispositions.
+## Research archive
 
-The [B1 certificate](docs/validation/formal_input_receipt_certificate.md) remains issued with its lease released. Keep R2 and R3's stopped scientific leases in custody. R5 released its scientific lease. Each subsequent C needs its own contract, protected release and verified B. Uniform remains the default and full v2 remains open.
+[E3](docs/validation/p17_y_midplane_exposed18_e3_result.md) remains the last
+formal panel. [E7](docs/validation/p17_observer_e7_result.md) stopped during
+host admission. No further observation, P/Q/F, B1 access, new research samples,
+formal B/C or full B4/B5 are authorized. Preserve fixed P/17, all failures,
+costs, unknowns, closed accounts, attempts, seals and lease dispositions.
+
+The [B1 certificate](docs/validation/formal_input_receipt_certificate.md) remains
+issued with its lease released. Keep R2 and R3's stopped scientific leases in
+custody. R5 released its scientific lease. Each subsequent C needs its own
+contract, protected release and verified B.
+
+For separately requested research review, also read the reimplementation
+strategy, timeline, v2 reassessment and [v2 roadmap](docs/planning/TopoLab_v2_development_roadmap.md)
+in that order, then the applicable contracts, reports and terminal handoff.
+Historical instructions cannot restart work.
 
 ## Provenance boundary
 
@@ -34,9 +55,9 @@ new source in `PROVENANCE.md`.
 - Specify deliverable-linked acceptance and obtainable resource evidence before
   choosing an algorithm; satisfy existing applicable contracts. Debug public
   software and complete checks before freeze; enforce preflight/freeze/STOP.
-- Measure P/17 failures/quality gap, fully charged speed, resource admission and
-  used/remaining budget; unmeasured stays UNKNOWN. At most two ineffective
-  capability slices require a route decision, never automatic continuation.
+- In research reviews distinguish P/17 failures and quality gaps, fully charged
+  speed, resource admission and budgets. Unmeasured stays UNKNOWN. Two ineffective
+  attempts on the same blocker require a route decision.
 - Before commit/push, recheck current rules/status and actual records; do not rely
   only on memory or rerun completed formal experiments.
 - Keep each change scoped to one numerical behavior with tests.
@@ -50,7 +71,7 @@ new source in `PROVENANCE.md`.
 - Follow `docs/repository_policy.md`: keep protocols and validation reports in Git,
   keep generated evidence external, and stage only reviewed paths.
 - Close slices by updating current status, one history entry and the relevant
-  roadmap section/index. Keep this file concise; do not append the full chronology.
+  plan or index. Keep this file concise and keep the chronology in history.
   Update README for public usage/claims changes or final delivery, not every slice.
 - Name branches by deliverable without `codex` or other agent-name tokens;
   merge PRs only after CI passes and report the next slice after each slice.

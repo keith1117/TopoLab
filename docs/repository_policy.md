@@ -17,8 +17,8 @@ repository, bound to the committed implementation by immutable identities.
 | Current status, history and directory indices | `docs/`; update at closeout without duplicating the growing chronology |
 | Reviewed original architecture and demonstration assets | `docs/assets/`; document provenance and scope, use a deliberately bounded asset size |
 
-The protocol files after the eight overall plans are preregistrations, not
-disposable notes. They make the declared population, tolerances, budgets and
+The protocol files alongside the overall plans are preregistrations.
+They make the declared population, tolerances, budgets and
 stopping rules reviewable before results exist. Validation reports make the
 outcome auditable, including negative results. **Both stay on GitHub.** Removing
 failed records would break the evidence trail rather than improve presentation.
@@ -62,14 +62,14 @@ untracked documents just to obtain a clean status.
 - `AGENTS.md`: reading order, non-negotiable boundaries, concise current stop and
   next slice. Read the linked current status at session start; retrieve relevant
   history and contracts on demand rather than injecting all history into context.
-- `docs/project_status.md`: replace the current snapshot at each slice closeout.
-  Keep the latest failed/passed Gate, fixed primary, unresolved evidence, sealed
-  cohorts and exact next permitted slice explicit.
-- `docs/development_history.md`: add one concise, linked entry per research slice.
+- `docs/project_status.md`: update the first section at each closeout with
+  progress, evidence, hours, gaps and next work. Keep the latest research
+  result, fixed primary, unresolved evidence and sealed boundaries explicit.
+- `docs/development_history.md`: add one concise, linked entry per delivery or research slice.
   Historical results and old next-slice decisions retain their original context.
-- The English v2 roadmap: keep the active sequence and Gate dependencies current;
-  use a distinct paragraph or subsection per B4 slice. Chinese companions point
-  to the English working version and current status.
+- The English portfolio plan defines delivery scope and completion criteria.
+  The v2 roadmap preserves the archived research criteria and Gate dependencies.
+  Chinese companions point to the English originals and current status.
 - Planning/validation indices: add links when a protocol/report is published.
   Claims, full measurements and hash tables remain in the original reports.
 
@@ -79,8 +79,16 @@ frozen scientific files and all prior outcomes.
 
 ## Delivery progress and planning authority
 
+The [portfolio plan](planning/TopoLab_portfolio_delivery.md) and the first
+section of [project status](project_status.md) govern current delivery.
+The v2 research track is paused. Its original controls and evidence stand.
+Historical schedules and grants below cannot initiate work. The publication
+workflow and required checks still apply.
+
+### Historical research scope
+
 The owner-approved [delivery reassessment](planning/TopoLab_v2_delivery_reassessment.md)
-is required development reading. Its Section4 methods are effective; the
+records the v2 methods in Section 4. The
 [English roadmap Section6](planning/TopoLab_v2_development_roadmap.md#6-current-sequence-after-the-delivery-reassessment)
 keeps acceptance-linked order, scoped blocker metrics, pending advice and
 platform acceptance separate. Specify requirements/resource evidence before

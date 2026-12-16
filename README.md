@@ -4,10 +4,15 @@ TopoLab independently implements structured Hex8 finite elements and 3D SIMP
 minimum-compliance optimization, with a local web workspace and reproducible
 ML warm-start experiments.
 
-**Active v2 development.** The historical `v1.0.0` release is complete; full v2
-flagship delivery still requires reproducible, same-quality learned end-to-end
-acceleration. Uniform initialization remains the operational default. Current
-progress and evidence are maintained in the [documentation](docs/README.md).
+**Try the local application.** Set a material limit, fix one end of a beam,
+apply a load and inspect the resulting 3D layout. [Run it locally](#run-locally)
+or [watch the existing demo](docs/demo.md). Uniform initialization is the default.
+
+The [portfolio plan](docs/planning/TopoLab_portfolio_delivery.md)
+([中文](docs/planning/TopoLab_portfolio_delivery.zh.md)) covers the next workspace,
+examples and side-by-side comparisons. See [current progress](docs/project_status.md)
+for what has shipped. The v2 research track is paused. The [last formal evaluation](docs/validation/p17_y_midplane_exposed18_e3_result.md)
+did not establish reliable end-to-end acceleration from learning.
 
 ## Capabilities
 
@@ -44,8 +49,8 @@ walkthrough, result format and local-stack limits.
 | Entry | Purpose |
 |---|---|
 | [Documentation guide](docs/README.md) | Architecture, usage, contracts and evidence |
-| [Project status](docs/project_status.md) | Current gate, stopping boundary and next slice |
-| [Planning](docs/planning/README.md) | Roadmap, overall plans and frozen slice protocols |
+| [Project status](docs/project_status.md) | Delivery checklist, evidence and next task |
+| [Planning](docs/planning/README.md) | Portfolio plan, research archive and frozen protocols |
 | [Validation](docs/validation/README.md) | Numerical checks, experiments and retained failures |
 | [Contributing](CONTRIBUTING.md) | Development checks and repository policy |
 

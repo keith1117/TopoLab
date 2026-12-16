@@ -1,9 +1,9 @@
 # Contributing
 
-TopoLab is an individual portfolio and research-software project in active v2
-development. Read [AGENTS.md](AGENTS.md), [current status](docs/project_status.md)
-and the [repository policy](docs/repository_policy.md) before changing or
-publishing a slice.
+TopoLab is an individual portfolio and research-software project. Read
+[AGENTS.md](AGENTS.md), the [portfolio plan](docs/planning/TopoLab_portfolio_delivery.md),
+[current status](docs/project_status.md) and the [repository policy](docs/repository_policy.md)
+before making changes. The v2 research track is paused.
 
 Keep each change reviewable on a short-lived deliverable branch from current
 `main`. Preserve provenance and numerical conventions; add an independent test
@@ -26,5 +26,5 @@ supporting evidence; keep failed Gates and all charges in the published record.
 
 Commit source, contracts, protocols and validation reports. Keep generated
 experiment data, models, run artifacts, caches, secrets and device identifiers
-outside Git. Update the current status, relevant roadmap/indices and one history
-entry at research closeout. README stays a concise public entry point.
+outside Git. Update current status, the relevant plan or index and one history
+entry at delivery closeout. README stays a concise public entry point.

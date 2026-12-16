@@ -1,12 +1,13 @@
 # Getting started
 
-These are the current local execution paths. The recorded demonstration is in
-[the demo walkthrough](demo.md); working constraints and research progress are
-in [project status](project_status.md). Uniform initialization remains the default.
+These are the current local execution paths. Watch the [recorded demo](demo.md)
+or check [project status](project_status.md) for progress on the
+[portfolio plan](planning/TopoLab_portfolio_delivery.md).
+Uniform initialization remains the default.
 
 The commands below keep experiment and runtime outputs separate from committed
-source. Full v2 delivery and learned acceleration remain gated by the
-[active roadmap](planning/TopoLab_v2_development_roadmap.md).
+source. The [v2 research roadmap](planning/TopoLab_v2_development_roadmap.md)
+is archived with its original criteria.
 
 ## Development setup
 

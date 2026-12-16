@@ -1,14 +1,45 @@
 # Current project status
 
+**16 December 2026 UTC · Plan B adopted.** Deliver the local application as
+a portfolio project. A new user should be able to run a small beam example,
+compare two genuine results and explain how the material limit affects the
+design. [English plan and acceptance criteria](planning/TopoLab_portfolio_delivery.md)
+· [中文计划](planning/TopoLab_portfolio_delivery.zh.md)
+· [Existing application](getting_started.md) · [Existing demo](demo.md)
+
+**Planning only.** Implementation has not started. **Next, when requested,**
+improve the existing workspace from input through result inspection. Keep
+the solver and run records compatible. A preliminary Windows inventory is
+optional. Access and installation require separate permission.
+
+| Plan B deliverable | Status | Evidence needed for completion |
+|---|---|---|
+| Workspace | Pending | Laptop and narrow layouts, input errors, run states, cancellation, history, plots and 3D |
+| Examples | Pending | Three editable public examples with recorded inputs and results |
+| Comparison | Pending | Two saved runs, clear differences and safe handling of incomplete results |
+| Reproduction | Pending | Clean local walkthrough, restart and history, Windows outcome (currently untested) |
+| Presentation | Pending | Updated demo, guide, engineering decisions, limits and checks on the delivered revision |
+
+**Implementation hours used — 0.** Record hours, linked evidence, gaps and the
+next task here after each item. Review scope at 20 hours. Stop at 30 hours
+or after two ineffective attempts on the same blocker. Completion requires
+all five items and the plan's final checks. No new version is declared.
+
+**Research paused.** [E3](validation/p17_y_midplane_exposed18_e3_result.md)
+remains the last formal panel. Fixed P/17 missed the full speed and seed
+criteria. [E7](validation/p17_observer_e7_result.md) stopped during host
+admission. Uniform remains the default. Preserve all prior criteria, failures,
+costs, unknowns, seals and leases. No experiment or previous grant resumes.
+
+## Earlier snapshots
+
+The current decision above supersedes the scheduling instructions below.
+
 **2026-12-15 UTC. E7 stopped during repeated host admission.** The ordinary-user census passed its controlled trials. One complete sequence exhausted all 240 windows. The next stopped after 42 windows because the outer RSS record lacked a helper birth. Independent review closed H. The last two positions never ran. P, Q and F remain unmeasured. See the [decision and accounts](validation/p17_observer_e7_result.md), [中文报告](validation/p17_observer_e7_result.zh.md) and [case tables](validation/p17_observer_e7_appendix.zh.md).
 
 [E3](validation/p17_y_midplane_exposed18_e3_result.md) remains the latest formal result. Fixed P/17 passed first-attempt quality and the five-case learning comparison. It missed both small-grid thresholds and the physics comparison. Only seed 43 passed the family checks. Uniform remains the default. Full v2 and independent confirmation remain open. Preserve all historical failures, costs, unknowns and lease dispositions.
 
 A separately authorized proposal could test a durable independent snapshot before a suspended helper resumes. Repeated host readiness would still need fresh evidence. No further observation, execution, B1 access, new samples or full B4/B5 are authorized.
-
-## Earlier snapshots
-
-The current decision above supersedes the scheduling instructions below.
 
 **2026-12-12 UTC. Host observation stopped before sampling.** Independent review closed E6-H after its charged diagnostic could not obtain the census helper’s birth identity. No series ran. Repeatable admission, price calibration, historical replay and formal B/C remain unmeasured under E6. See the [decision and accounts](validation/p17_admission_e6_result.md), [中文报告](validation/p17_admission_e6_result.zh.md) and [case tables](validation/p17_admission_e6_appendix.zh.md).
 

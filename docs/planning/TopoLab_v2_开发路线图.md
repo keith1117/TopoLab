@@ -1,5 +1,9 @@
 # TopoLab v2 开发路线图
 
+> **研究归档 · 2026 年 12 月 16 日。** 完整 v2 暂停，原验收标准保留，尚未通过。
+> 下文的排期与下一步均属历史记录。后续交付按[方案 B](TopoLab_portfolio_delivery.zh.md)
+> 和[当前进度](../project_status.md)执行。
+
 英文工作版：[v2 Development Roadmap](./TopoLab_v2_development_roadmap.md)
 
 F已完成发布并关闭：[PR211](https://github.com/keith1117/TopoLab/pull/211)、
