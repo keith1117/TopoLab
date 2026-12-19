@@ -14,7 +14,7 @@ remote access and research have separate scopes.
 
 ## Why the goal changed
 
-The [original plan](https://github.com/keith1117/TopoLab/blob/9e08cbbf1c02e426720189f79d8e8563a4d045e6/docs/planning/TopoLab_development_timeline_and_resources.md#L248-L265)
+The [original plan](https://github.com/keith1117/TopoLab/blob/9e08cbbf1c02e426720189f79d8e8563a4d045e6/docs/planning/TopoLab_development_timeline_and_resources.md#L262)
 allowed the software to stand on its own after a negative learning result.
 [v1.0.0](../validation/v1_release_validation.md) shipped. Later work demonstrated
 the local application on a [clean Linux checkout](../validation/a1_4_clean_linux_smoke.md).

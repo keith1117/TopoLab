@@ -1,20 +1,22 @@
 # TopoLab Development Timeline and Resource Assessment
 
 Chinese reading companion: [开发周期与资源评估](./TopoLab_开发周期与资源评估.md).
-Related documents: [Admissions fit](./TopoLab_admissions_fit_assessment.md) · [Numerical Core reimplementation strategy](./TopoLab_reimplementation_strategy.md)
+See the [Numerical Core reimplementation strategy](./TopoLab_reimplementation_strategy.md).
 
-Current v2 scheduling override: this document retains the original estimates
-and `v1.0.0` closeout as historical planning evidence. The active
-[v2 roadmap](./TopoLab_v2_development_roadmap.md) makes reproducible
-learned end-to-end acceleration a required full-flagship delivery gate. Its
-research duration is uncertain and cannot be guaranteed by the 10–14-week
-historical estimate.
+These estimates and the v1.0.0 closeout document the original plan.
+The [v2 research roadmap](./TopoLab_v2_development_roadmap.md) required
+reproducible end-to-end acceleration from learning. That criterion remains
+unmet. The research track is paused. See [Plan B](TopoLab_portfolio_delivery.md)
+for the current scope.
 
 ## Target project
 
 **TopoLab — Reproducible 3D Topology Optimization Platform**
 
-This report estimates the schedule, stages, computing resources, and physical-world requirements for turning the initial Hack3D/3D SIMP code base into a graduate-application-quality project with substantial development assistance. Estimates are planning assumptions, not completion promises.
+This assessment covers the schedule, computing resources and equipment for
+the 3D SIMP solver, local application and warm-start experiments. The estimates
+assumed extensive use of Codex for implementation, refactoring, testing,
+frontend development and documentation.
 
 ## Starting point (2026-09-17)
 
@@ -103,7 +105,12 @@ For an independent Numerical Core, validation, platform, ML warm starts, control
 | 3–5 hours | **about 10–14 weeks** |
 | 1–2 hours | **about 16–22 weeks** |
 
-A safer aggregate budget was **10–14 weeks and about 250–400 effective hours**. A strong CS/SWE version without waiting for positive ML results might fit in 6–9 weeks. Existing 3D SIMP code, run outputs, and audit material reduced startup effort, but development assistance could not eliminate numerical verification, sparse-solver debugging, generation/training time, baseline comparison, OOD/ablation/multiseed work, or learning the system well enough for applications and interviews.
+The original budget allowed **10–14 weeks and about 250–400 hours** for all
+three stages, including **6–9 weeks** for the solver and platform. Existing
+runs and the initial code audit reduced setup time. The budget also covered
+numerical verification, debugging the sparse solver, data generation, model
+training, baseline comparisons, out-of-distribution tests, ablations and
+repeated runs with different seeds.
 
 ## Stage-by-stage estimate
 
@@ -139,30 +146,23 @@ If a gate fails, fix that layer before building over it.
 
 ### Level 1: Runnable MVP
 
-**Estimated 3–5 weeks.** Correct main numerical defects, add basic tests, provide a FastAPI interface and simple 3D results page. This demonstrates a full flow but not yet a high-standard flagship project; estimated overall project strength was **6.5–7.5/10**.
+**Estimated 3–5 weeks.** Correct the main numerical defects, add basic tests
+and provide a FastAPI interface and a simple 3D results page.
 
-### Level 2: Strong CS/SWE project
+### Level 2: Sparse solver and local platform
 
-**Estimated 6–9 weeks.** Add a sparse FEM solver; time/memory benchmarks; asynchronous state management; database and result versioning; concurrency isolation; containers, tests, and CI; and a complete 3D frontend with history. Even without positive ML evidence, estimated CS/SWE fit could reach **8.5–9/10**.
+**Estimated 6–9 weeks.** Add a sparse FEM solver, time and memory benchmarks,
+asynchronous jobs, database and result versioning, concurrency isolation,
+containers, tests, CI and a 3D frontend with run history.
 
-### Level 3: Full flagship project
+### Level 3: Platform and ML evaluation
 
-**Historical estimate: 10–14 weeks, now open-ended for delivery.** Extend Level 2
-with a reproducible generation pipeline, a learned acceleration method,
-uniform/physics/nearest-neighbor baselines, OOD tests, ablations, multiple seeds,
-time/iteration/compliance/volume/failure statistics, deployment, a technical
-report, and a demo. Full v2 flagship delivery additionally requires the positive
-ML gate in the active roadmap.
-
-Estimated fit under that *hypothetical complete scope*:
-
-| Program area | Fit |
-|---|---:|
-| Computer Science | **about 9/10** |
-| Software Engineering / SDE | **9–9.5/10** |
-| Artificial Intelligence / Machine Learning | **8.5–9/10** |
-| Information Systems | **8–8.5/10** |
-| Scientific Computing / AI for Science | **about 9.5/10** |
+**Original estimate of 10–14 weeks.** Extend Level 2 with a reproducible data
+pipeline and a learned initialization method. Compare it with uniform,
+physics-based and nearest-neighbor baselines across multiple seeds, including
+out-of-distribution tests and ablations. Report runtime, iterations, compliance,
+volume and failure rates. Include deployment instructions, a technical report
+and a demo. The time needed to meet the full v2 performance criterion was unknown.
 
 ## Main schedule risk
 
@@ -236,13 +236,12 @@ The success criterion is independently testable, repeatable numerical behavior, 
 - Use one lightweight model family, a bounded hyperparameter budget, and at least three seeds in the first round.
 - Warm starts must meet the same volume and final compliance tolerance, with inference charged to end-to-end time.
 - If held-out/OOD cases show no stable gain, freeze that experiment and write a
-  failure analysis. Keep the existing truthful public title, but do not mark the
-  full v2 flagship delivered.
-- Use a measured root cause, a new finite contract, and fresh final evidence for
-  each subsequent attempt. Do not expand models, data, or cloud spending without
-  a reviewable budget to obtain a resume number.
+  failure analysis. Retain the platform results and record the unmet v2 criterion.
+- Require a measured cause, a new protocol and a budget before any additional
+  training, data generation or cloud spending. Evaluate each new attempt on
+  fresh evidence.
 
-## Current execution strategy
+## Original execution strategy
 
 1. Keep the completed numerical and platform milestones as independently
    validated interim outputs.
@@ -253,5 +252,6 @@ The success criterion is independently testable, repeatable numerical behavior, 
 4. If the ML gate fails, retain the negative result, plan a finite new versioned
    intervention, and keep the full flagship delivery status open.
 
-The active roadmap defines the detailed gates. These stages do not promise a
-completion date or a positive empirical result in advance.
+The [v2 roadmap](TopoLab_v2_development_roadmap.md) preserves the original
+research criteria. These estimates provided no guarantee of a completion
+date or a positive empirical result.

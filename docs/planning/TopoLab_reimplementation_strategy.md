@@ -1,7 +1,7 @@
 # TopoLab Numerical Core Reimplementation Strategy
 
 Chinese reading companion: [数值核心重写策略](./TopoLab_数值核心重写策略.md).
-Related documents: [Admissions fit](./TopoLab_admissions_fit_assessment.md) · [Development timeline and resources](./TopoLab_development_timeline_and_resources.md)
+See the [development timeline and resource estimates](./TopoLab_development_timeline_and_resources.md).
 
 ## Core decision
 
@@ -11,7 +11,8 @@ TopoLab should not keep adding features directly to Jiangce's original `3D_SIMP_
 
 The fixed reference is the [Jiangce2017 repository](https://github.com/Jiangce2017/3D_SIMP_Topology_Optimization_Numpy), commit `584cb8ee570d375f8ba9b10272020c5c2daa8c30`. As checked on 2026-09-17, GitHub showed no open-source license. Public visibility does not grant permission to copy or redistribute code. TopoLab should commit independent implementation, references to standard algorithms, and behavioral comparisons, but no upstream source files or rewrites of them.
 
-The original repository is useful for teaching, understanding the algorithm flow, and obtaining quick results. It is not a suitable long-term core for a maintainable, extensible, testable platform. Reimplementation also makes individual contribution, code quality, extensibility, and graduate-application value easier to demonstrate.
+The reference illustrates the algorithm and provides a historical comparison.
+Separate numerical modules make the solver easier to test, maintain and extend.
 
 ## Why reimplement
 
@@ -186,7 +187,7 @@ SciPy sparse use alone does not prove scalability. At minimum:
 - Fix hardware, thread count, tolerances, and solver settings, and provide the benchmark script; and
 - Separate cold and repeated runs to expose caching and one-time setup.
 
-Until that evidence exists, use `sparse` or `performance-oriented` in README and resume, not `scalable`.
+Use `sparse` or `performance-oriented` for the implementation. Reserve `scalable` for claims supported by the measurements above.
 
 ## First reviewable repository milestone
 
@@ -194,20 +195,13 @@ The first milestone should include only: (1) problem, scope, and exclusions in R
 
 Do not mix FastAPI, React, Redis, or PyTorch into that milestone. The first commits should demonstrate numerical design and verification rather than a long technology list.
 
-## Suggested resume wording
+## Engineering cost and scope
 
-Once supported by evidence:
+The original estimate allowed **1–2 additional weeks** to implement the
+numerical core from published equations. This work separates the reference
+implementation from TopoLab's code and makes it possible to test the solver
+independently of the web interface. Use the same verified solver to benchmark
+sparse assembly and generate inputs for warm-start comparisons.
 
-> Independently reimplemented and validated a 3D SIMP topology-optimization engine, using the original Hack3D NumPy implementation as a reference baseline; introduced sparse finite-element assembly, typed boundary/load models, finite-difference sensitivity checks, and regression benchmarks.
-
-Avoid `Invented a new topology-optimization algorithm`, `Implemented entirely from scratch`, and `Developed the original 3D SIMP method`. “Independently reimplemented and validated” states the contribution while crediting the standard method and reference.
-
-## Time and admissions value
-
-Reimplementing the Numerical Core rather than adding a UI around the old code was estimated to add **1–2 weeks** but provide clearer code ownership, more reliable numerics, easier maintenance, more credible performance benchmarks, a stronger ML data foundation, deeper CS/SWE interview material, and a clearer authorization boundary.
-
-Reusing the original core behind a webpage could look like a wrapper around a mentor's code. Independently reimplementing, validating, and sparsifying the core instead demonstrates work across algorithms, software architecture, and ML systems.
-
-## Final recommendation
-
-TopoLab should not be a Web wrapper around Jiangce's repository. Keep the original as historical baseline, learning material, and cross-check; independently build a validated, sparse, modular 3D SIMP Numerical Core; then build the platform and evaluate ML warm starts on that core. This improves the license boundary, attribution of individual work, engineering quality, and admissions narrative.
+Keep the algorithm references, attribution and comparison record in
+[PROVENANCE.md](../../PROVENANCE.md).
