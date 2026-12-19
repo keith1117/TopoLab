@@ -15,8 +15,9 @@ for the current scope.
 
 This assessment covers the schedule, computing resources and equipment for
 the 3D SIMP solver, local application and warm-start experiments. The estimates
-assumed extensive use of Codex for implementation, refactoring, testing,
-frontend development and documentation.
+assumed substantial assistance from OpenAI Codex. The
+[development process](../../PROVENANCE.md#development-process) describes
+its role in implementation and verification.
 
 ## Starting point (2026-09-17)
 

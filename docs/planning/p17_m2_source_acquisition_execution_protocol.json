@@ -2,7 +2,7 @@
   "schema": "topolab.v2.m2-source-acquisition-execution-authority.v1",
   "execution_identity": "topolab.v2.p17-m2-content-verified-source-acquisition.v1",
   "proposal_sha256": "2c7d0e9243b3ab6beda9344b06c7e88cfbf03910f7104fa43f91c54670a32304",
-  "owner_approval_reference": "codex-thread:01a15c40-ca75-72c2-841b-1e7c852287c2; direct human message quoted in owner_direct_message; observed immediately before root first tool2026-10-25T17:29:22.373325Z",
+  "owner_approval_reference": "[Public edition 1, thread ID withheld]; direct human message quoted in owner_direct_message; observed immediately before root first tool2026-10-25T17:29:22.373325Z",
   "permissions": {
     "formal_activation": true,
     "old_original_access": true,

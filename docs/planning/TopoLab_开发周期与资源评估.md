@@ -12,7 +12,7 @@ English version: [Development Timeline and Resource Assessment](./TopoLab_develo
 
 **TopoLab — Reproducible 3D Topology Optimization Platform**
 
-本报告估算开发三维 SIMP 求解器、本地应用和开展学习初始化实验所需的时间、计算资源与设备。原计划预计在实现、重构、测试、前端和文档工作中大量使用 Codex。
+本报告估算开发三维 SIMP 求解器、本地应用和开展学习初始化实验所需的时间、计算资源与设备。估算时假定开发过程将大量使用 OpenAI Codex。其在代码实现和验证中的具体作用见[开发过程说明](../../PROVENANCE.md#development-process)。
 
 ## 当前起点（2026-09-17）
 
@@ -152,7 +152,7 @@ training split。由于预注册契约禁止事后删例或第二个 M2 catalog�
 
 原计划为全部三个阶段预留 **10–14 周、约 250–400 小时有效开发时间**，其中数值求解器与软件平台约需 **6–9 周**。
 
-当前已经具备 3D SIMP 基础代码、已有运行输出和前期代码审计结果，因此无需从零开始。但 Codex 只能缩短代码实现、重构、测试编写、前端和文档工作的时间，不能完全消除以下成本：
+已有的三维 SIMP 基础代码、运行结果和前期代码审计缩短了准备时间。估算还包括以下工作所需的时间：
 
 - 验证数值结果是否正确；
 - 定位稀疏求解器中的数值误差；

@@ -14,6 +14,8 @@ The [v2 roadmap](TopoLab_v2_development_roadmap.md) is paused with its
 criteria unmet. The entries below preserve earlier decisions, even when
 they say “current” or “next”. They grant no permission to resume work.
 See the [evidence index](../validation/README.md) for actual outcomes.
+For the original M2 protocol digests, see
+[public editions and historical verification](../public_record_editions.md).
 
 [E7 ordinary-user census, independent supervision and repeated host admission](p17_observer_e7_protocol.md)
 
