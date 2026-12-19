@@ -2,7 +2,7 @@
 
 English version: [Numerical Core Reimplementation Strategy](./TopoLab_reimplementation_strategy.md)
 
-相关文档：[美研申请匹配度评估](./TopoLab_美研申请匹配度评估.md) · [开发周期与资源评估](./TopoLab_开发周期与资源评估.md)
+相关文档见[开发周期与资源评估](./TopoLab_开发周期与资源评估.md)。
 
 ## 核心决策
 
@@ -20,7 +20,7 @@ TopoLab 不应完全建立在 Jiangce 的原始 `3D_SIMP_Topology_Optimization_N
 
 因此不能把“公开可见”理解为“允许复制和再分发”。TopoLab 应提交独立实现、标准算法引用和行为对照结果，不提交上游源文件或其改写版本。
 
-原仓库适合教学、理解算法流程和快速生成结果，但不适合作为一个长期维护、可扩展、可测试的软件平台核心。重新实现能够同时提高个人贡献可证明性、代码质量、扩展能力和美研申请价值。
+原仓库可用于理解算法流程和对照历史行为。将数值内核拆成独立模块，便于分别测试、维护和扩展。
 
 ## 为什么建议重写
 
@@ -290,7 +290,7 @@ TopoLab 自身应在首个 commit 中选择明确许可证。若未来获得上�
 - 固定硬件、线程数、容差和 solver 配置，并提供生成 benchmark 的脚本；
 - 分别报告 cold run 和重复 run，避免把缓存或一次性预计算隐藏在结果中。
 
-在这些证据完成前，README 和简历使用 `sparse` 或 `performance-oriented`，不使用 `scalable`。
+公开说明可使用 `sparse` 或 `performance-oriented`，取得上述测量证据后才能使用 `scalable`。
 
 ## 仓库首个可审查里程碑
 
@@ -305,38 +305,10 @@ TopoLab 自身应在首个 commit 中选择明确许可证。若未来获得上�
 
 不要在该 milestone 同时加入 FastAPI、React、Redis 或 PyTorch。这样第一批提交可以直接证明 Numerical Core 的设计与验证，而不是技术栈堆叠。
 
-## 推荐简历表述
+## 工程成本与范围
 
-完成后可使用：
+原计划预计从公开方程重新实现数值内核需要额外 **1–2 周**。这样既能将参考实现与
+TopoLab 的代码分开，也能脱离 Web 界面单独验证求解器。稀疏装配性能测试和学习
+初始化对照实验可使用同一套经过验证的求解器。
 
-> Independently reimplemented and validated a 3D SIMP topology-optimization engine, using the original Hack3D NumPy implementation as a reference baseline; introduced sparse finite-element assembly, typed boundary/load models, finite-difference sensitivity checks, and regression benchmarks.
-
-不建议使用：
-
-- `Invented a new topology-optimization algorithm.`
-- `Implemented entirely from scratch.`
-- `Developed the original 3D SIMP method.`
-
-`Independently reimplemented and validated` 能够准确表达个人贡献，同时承认算法和参考实现的来源。
-
-## 时间与申请价值
-
-相较于直接沿用原代码并增加 UI，重新实现 Numerical Core 预计增加约 **1–2 周**开发时间，但能够带来：
-
-- 更清楚的个人代码 ownership；
-- 更可靠的数值正确性；
-- 更容易维护的系统结构；
-- 更可信的性能 benchmark；
-- 更稳定的 ML 数据生成基础；
-- 更充分的 CS/SWE 技术面试内容；
-- 更清晰的代码授权边界。
-
-直接沿用原代码并增加网页，容易被理解为给导师代码增加 wrapper。独立重新实现、验证和稀疏化核心，则可以证明从数值算法、软件架构到 ML 系统的完整工程能力。
-
-## 最终建议
-
-TopoLab 不应成为 Jiangce 原仓库的 Web wrapper。
-
-应使用原仓库作为历史基线、学习材料和交叉验证对象，独立实现经过验证、稀疏化和模块化的 3D SIMP Numerical Core，再在新核心上建设软件平台和 ML acceleration。
-
-这条路线能够同时改善代码授权、个人贡献、工程质量和美研申请含金量。
+算法来源、作者归属和历史对照记录见 [PROVENANCE.md](../../PROVENANCE.md)。

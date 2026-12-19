@@ -230,7 +230,6 @@ retain their historical bytes. No default R/v4; no diagnostic execution now.
 | Plan | English working document | Chinese reading companion |
 |---|---|---|
 | Current portfolio delivery | [Plan B](TopoLab_portfolio_delivery.md) | [方案 B](TopoLab_portfolio_delivery.zh.md) |
-| Admissions context | [Assessment](TopoLab_admissions_fit_assessment.md) | [美研申请匹配度评估](TopoLab_美研申请匹配度评估.md) |
 | Numerical implementation | [Reimplementation strategy](TopoLab_reimplementation_strategy.md) | [数值核心重写策略](TopoLab_数值核心重写策略.md) |
 | Timeline and resources | [Timeline](TopoLab_development_timeline_and_resources.md) | [开发周期与资源评估](TopoLab_开发周期与资源评估.md) |
 | Archived v2 research | [Development roadmap](TopoLab_v2_development_roadmap.md) | [开发路线图](TopoLab_v2_开发路线图.md) |
@@ -254,8 +253,13 @@ retain their historical bytes. No default R/v4; no diagnostic execution now.
 | New R/v3 readiness preparation | [Protocol](p17_m2_input_export_readiness_protocol.md), [JSON](p17_m2_input_export_readiness_protocol.json) | STOP during R0;3/6 launched, paid300/closed1560; no R1 or B/C |
 | Historical R/v2 billing revision | [Finite proposal](p17_m2_input_export_billing_revision_proposal.md), [JSON](p17_m2_input_export_billing_revision_proposal.json) | Source PR206 merged; formal zero launch due original window; [protocol](p17_m2_input_export_billing_revision_protocol.md), new I/O paid0/1860, no automatic successor |
 
-The original schedule and admissions estimates are planning assumptions, not
-promises of a completion date or empirical acceleration.
+The estimates above describe the original schedule. For the current scope,
+see [Plan B](TopoLab_portfolio_delivery.md).
+
+For the last formal comparison, read the [E3 results in English](../validation/p17_y_midplane_exposed18_e3_result.md).
+The [original Chinese protocol](p17_y_midplane_exposed_panel_contract_draft.zh.md)
+defines the 18 cases, comparison rules and stopping conditions. The
+[E3 contract](p17_y_midplane_exposed18_e3_contract.json) records the exact protocol version.
 
 ## Frozen slice protocols
 

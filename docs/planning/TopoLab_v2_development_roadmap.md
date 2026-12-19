@@ -2546,8 +2546,8 @@ search on B5 outcomes.
 - Close each stage with a validation report, including failed gates.
 - Update current status and the evidence/history indices at slice closeout. Keep
   AGENTS.md focused on constraints and README focused on stable public usage.
-- Update README, resume, or title claims only after their supporting gate actually passes;
-  routine slice results belong in the linked status and evidence documents.
+- Update claims in the README and project title only after the supporting gate
+  passes. Keep routine results in the linked status and evidence documents.
 
 ## 6. Current sequence after the delivery reassessment
 
@@ -3189,7 +3189,7 @@ Measure later work by evidence rather than feature count:
 | More reliable platform | Crash/restart/cancel/concurrency/duplicate-claim tests and an explicit state machine |
 | Stronger performance | Phased profile, cross-environment benchmark, numerical equivalence |
 | Required ML acceleration | Correct numerical baseline, measured headroom, new exposure boundary, bounded interventions, and a passed fresh end-to-end claim gate |
-| Better application presentation | Traceable resume numbers; demos and README within claims boundaries |
+| Traceable results | Link reported values to measurements and keep the demo and README within the tested scope |
 
 Platform and numerical milestones remain separately valuable and truthfully
 reportable. They do not substitute for the required positive ML result in the

@@ -8,7 +8,7 @@
 
 ## 为什么现在收束目标
 
-[最初的计划](https://github.com/keith1117/TopoLab/blob/9e08cbbf1c02e426720189f79d8e8563a4d045e6/docs/planning/TopoLab_development_timeline_and_resources.md#L248-L265)
+[最初的计划](https://github.com/keith1117/TopoLab/blob/9e08cbbf1c02e426720189f79d8e8563a4d045e6/docs/planning/TopoLab_development_timeline_and_resources.md#L262)
 允许在机器学习没有稳定提速时，保留实测结论，单独交付软件。
 [v1.0.0 已发布](../validation/v1_release_validation.md)，后续也在
 [没有历史项目数据的 Linux 环境](../validation/a1_4_clean_linux_smoke.md)跑通了本地应用。
