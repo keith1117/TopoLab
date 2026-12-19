@@ -13,7 +13,7 @@ The actual assigned worktree is
 `/Users/keith1117/.codex/worktrees/a99d/TopoLab`; it started clean, detached at the
 baseline above. No open PR or unfinished R1 was found. Deliverable branch:
 `docs/v2-delivery-execution-plan`; no second worktree or main-checkout editing.
-The previous chat `01a13ce3-49bd-7bb0-9429-b12ce1f2b0d1` was readable and its
+The previous chat (thread ID withheld in public edition 1) was readable and its
 recent handoff agreed with the R1-only request. Versioned contracts/reports
 control the decisions. Root and ancestor instructions, ordered required
 documents, relevant B3/B4 contracts, reports, history and repository policy

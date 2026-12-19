@@ -25,6 +25,18 @@ when independent evidence shows that behavior is incorrect.
 If upstream code is ever introduced, development must stop until written permission
 and license compatibility are documented here and in the affected files.
 
+## Development process
+
+The project owner set the scope and decided when to pause the v2 research
+track. OpenAI Codex generated much of the implementation and assisted with
+refactoring, frontend development, tests and documentation. Independent
+implementation here refers to the separation from the Hack3D source code.
+
+The validation reports describe who performed each check and its limits.
+For example, a separate audit agent wrote the
+[I1 numerical checker](docs/validation/i1_bounded_native_software.md)
+after seeing an earlier draft. The report records that prior exposure.
+
 ## Primary technical references
 
 1. Kai Liu and Andrés Tovar, "An efficient 3D topology optimization code written in

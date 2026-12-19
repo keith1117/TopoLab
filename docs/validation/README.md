@@ -8,6 +8,8 @@
 
 The research track is paused. Historical results keep their original scope.
 Plan B requires evidence for its own deliverables.
+See [public editions and historical verification](../public_record_editions.md)
+when checking the original R1 and B4.40 reports or M2 protocols.
 
 ## Earlier evidence and decisions
 

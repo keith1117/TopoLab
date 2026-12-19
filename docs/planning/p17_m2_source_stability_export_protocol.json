@@ -4,7 +4,7 @@
   "owner_grant": {
     "approved": true,
     "statement": "批准 PR212 的 R-STABLE 合同及 JSON 所列预算、精确输入读取例外和新的不同作者独立审查。先完成最小软件适配、审查及源码发布；写者控制清单落实、main CI 全过且双方就绪后，再启动全新的六角色流程。保留4GiB和独立预检，首次失败即STOP；不恢复旧R，不运行B/C，不自动启动后继。",
-    "custodian_delegation": "本项目从开始到现在都是由你（codex）所推进的，所以由你来获取信息以及后续决定",
+    "custodian_delegation": "[Public edition 1, paraphrase] The owner delegated information gathering and decisions about source custody to the Codex agent (/root) within the approved scope.",
     "interpretation": "/root is delegated custodian; actual coverage remains independently assessed, not inferred from delegation or idle chats; no automatic original stat or prohibited environment discovery"
   },
   "proposal": {

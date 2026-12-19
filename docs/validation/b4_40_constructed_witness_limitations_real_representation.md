@@ -14,7 +14,7 @@ full fit **PENDING/4GiB**. No actual execution or new production budget.
 Owner explicitly requested B4.40 after fully closed B4.39/main
 b12216de00040c5ea293a52980b7d33f5457ba47. Local/GitHub main and all three
 required CI agree, no open PR or prior work. Prior chat
-01a11e65-103e-7f73-8f0c-f0dda5263f23 actual final matches versioned current
+(thread ID withheld in public edition 1) actual final matches versioned current
 status, B4.38/B4.39 contracts/protocols/latest report and B4.39 history.
 Root/ancestor/nested rules and ordered required documents were actually read;
 repository policy controls publishing. Nine original untracked files, unrelated
