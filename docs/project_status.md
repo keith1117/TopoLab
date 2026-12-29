@@ -1,5 +1,31 @@
 # Current project status
 
+**29 December 2026 UTC · Workspace accepted.** The owner accepted the
+first [Plan B deliverable](planning/TopoLab_portfolio_delivery.md) in
+the local application. [Inspect a beam](frontend.md#inspect-a-beam-locally)
+to see the editable model, run progress, saved result and convergence flag.
+
+**Next, when requested.** Add three editable examples. Record the inputs
+and results from the local application and check that the intended pair
+converges. No example selector or side-by-side comparison has shipped.
+
+| Deliverable | Status | Evidence or outstanding work |
+|---|---|---|
+| Workspace | Accepted locally | [Beam results](validation/portfolio_workspace.md#check-the-public-beam) · [Browser checks](validation/portfolio_workspace.md#workspace-follow-up-checks) · [Threshold hint](validation/portfolio_workspace.md#density-threshold-hint) · [Software checks](validation/portfolio_workspace.md#local-acceptance) |
+| Examples | Pending | Three editable presets and a converged pair |
+| Comparison | Pending | Show what changed between two saved runs and handle incomplete results |
+| Reproduction | Pending | Verify a clean start and saved history after restart. Windows remains untested. |
+| Presentation | Pending | Update the guide and demo, explain decisions and limits, and verify the delivered revision |
+
+**Time recorded — 5.41 hours** through 10:29:17 UTC on 29 December 2026.
+This includes implementation, review, verification, publication preparation
+and attended waits. Review scope at 20 hours. Stop at 30 hours or after two
+ineffective attempts on the same blocker. The full portfolio still requires
+all five items and the final checks. No version number changes.
+
+<details>
+<summary>Planning note from 16 December 2026 (superseded)</summary>
+
 **16 December 2026 UTC · Plan B adopted.** Deliver the local application as
 a portfolio project. A new user should be able to run a small beam example,
 compare two genuine results and explain how the material limit affects the
@@ -12,18 +38,7 @@ improve the existing workspace from input through result inspection. Keep
 the solver and run records compatible. A preliminary Windows inventory is
 optional. Access and installation require separate permission.
 
-| Plan B deliverable | Status | Evidence needed for completion |
-|---|---|---|
-| Workspace | Pending | Laptop and narrow layouts, input errors, run states, cancellation, history, plots and 3D |
-| Examples | Pending | Three editable public examples with recorded inputs and results |
-| Comparison | Pending | Two saved runs, clear differences and safe handling of incomplete results |
-| Reproduction | Pending | Clean local walkthrough, restart and history, Windows outcome (currently untested) |
-| Presentation | Pending | Updated demo, guide, engineering decisions, limits and checks on the delivered revision |
-
-**Implementation hours used — 0.** Record hours, linked evidence, gaps and the
-next task here after each item. Review scope at 20 hours. Stop at 30 hours
-or after two ineffective attempts on the same blocker. Completion requires
-all five items and the plan's final checks. No new version is declared.
+</details>
 
 **Research paused.** [E3](validation/p17_y_midplane_exposed18_e3_result.md)
 remains the last formal panel. Fixed P/17 missed the full speed and seed

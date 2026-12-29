@@ -41,14 +41,18 @@ async function requestJson<T>(
     },
   });
   if (!response.ok) {
+    let location: unknown;
     let detail = `Request failed with status ${response.status}`;
     try {
       const payload = (await response.json()) as { detail?: unknown };
       detail = formatErrorDetail(payload.detail) ?? detail;
+      if (response.status === 422 && Array.isArray(payload.detail)) {
+        location = payload.detail[0]?.loc;
+      }
     } catch {
       // Keep the status-based message when the response is not JSON.
     }
-    throw new Error(detail);
+    throw Object.assign(new Error(detail), { location, status: response.status });
   }
   return (await response.json()) as T;
 }

@@ -1,447 +1,276 @@
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { createRun } from "./api";
-import type {
-  Axis,
-  FaceSide,
-  RunSnapshot,
-  TopologyProblem,
-} from "./types";
+import { fromPercent, targetPercent, toPercent } from "./displayNumbers";
+import { confirmMeshSize, MeshWarning } from "./MeshWarning";
+import { Icon } from "./Icon";
+import { defaults, formIssue, labels, problemFromValues, type Field, type Issue, type Values } from "./problemForm";
+import type { RunSnapshot, TopologyProblem } from "./types";
 
-const AXES: Axis[] = ["x", "y", "z"];
-const SIDES: FaceSide[] = ["min", "max"];
+const axes = ["x", "y", "z"];
+const sides = ["min", "max"];
 
 export function RunSubmissionForm({
-  onCreated,
-  disabled = false,
+  onSubmitProblem, onPreview, disabled, busy,
 }: {
-  onCreated: (run: RunSnapshot) => void;
-  disabled?: boolean;
+  onSubmitProblem: (problem: TopologyProblem) => Promise<RunSnapshot>;
+  busy: boolean;
+  onPreview: (problem: TopologyProblem | null) => void;
+  disabled: boolean;
 }) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
-  const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const revealField = useRef<Field | null>(null);
+  const inputTop = useRef<number | null>(null);
+  const [values, setValues] = useState(defaults);
+  const [editingPercent, setEditingPercent] = useState(false);
+  const [issue, setIssue] = useState<Issue | null>(null);
+  const [receipt, setReceipt] = useState<string | null>(null);
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  function change(key: Field, value: string, percent = false) {
+    if (key === "volumeFraction") setEditingPercent(percent);
+    updateDraft({ ...values, [key]: value }, key);
+  }
+
+  function updateDraft(next: Values, edited?: Field) {
+    // On a stacked layout the result above the form can shrink by an entire
+    // chart when editing returns to the draft. Keep the inputs under the user.
+    if (form.current && !revealField.current && window.matchMedia?.("(max-width: 980px)")?.matches) {
+      inputTop.current = form.current.getBoundingClientRect().top;
+    }
+    setValues(next);
+    setReceipt(null);
+    try {
+      const target = edited === "minimumDensity" || edited === "volumeFraction" ? edited : issue?.field;
+      onPreview(problemFromValues(next, target));
+      setIssue(null);
+    } catch (error) {
+      onPreview(null);
+      // A new message on blur would move the submit button between pointer down and up.
+      setIssue(formIssue(error));
+    }
+  }
+
+  function reset() {
+    setEditingPercent(false);
+    updateDraft(defaults);
+    form.current?.querySelector(".settings")?.scrollTo?.(0, 0);
+  }
+
+  function restoreDefaultMesh() {
+    const { nx, ny, nz } = defaults;
+    revealField.current = "nx";
+    updateDraft({ ...values, nx, ny, nz });
+  }
+
+  function showIssue(error: unknown) {
+    const problem = formIssue(error);
+    revealField.current = problem.field ?? null;
+    setIssue(problem);
+  }
+
+  useLayoutEffect(() => {
+    const before = inputTop.current;
+    inputTop.current = null;
+    if (before === null || !form.current) return;
+    const shift = form.current.getBoundingClientRect().top - before;
+    if (shift) window.scrollBy(0, shift);
+  }, [values]);
+
+  // Wait for React to re-enable the inputs after a server-side rejection.
+  useLayoutEffect(() => {
+    const target = revealField.current;
+    if (busy || !target) return;
+    revealField.current = null;
+    const name = editingPercent && target === "volumeFraction" ? "percent" : target;
+    const field = form.current?.elements.namedItem(name);
+    if (field instanceof HTMLElement) {
+      const section = field.closest("details");
+      if (section) section.open = true;
+      field.focus({ preventScroll: true });
+      field.scrollIntoView?.({ block: "center" });
+    }
+  }, [busy, issue, editingPercent, values]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmissionError(null);
-    setSubmittedId(null);
-
+    if (busy || disabled) return;
+    setIssue(null);
+    setReceipt(null);
     let problem: TopologyProblem;
     try {
-      problem = problemFromForm(new FormData(event.currentTarget));
+      problem = problemFromValues(values, issue?.field);
     } catch (error) {
-      setSubmissionError(errorMessage(error));
+      showIssue(error);
       return;
     }
-
-    setIsSubmitting(true);
+    if (!confirmMeshSize(event.currentTarget)) return;
     try {
-      const run = await createRun(problem);
-      setSubmittedId(run.run_id);
-      onCreated(run);
+      const run = await onSubmitProblem(problem);
+      setReceipt(run.run_id);
     } catch (error) {
-      setSubmissionError(errorMessage(error));
-    } finally {
-      setIsSubmitting(false);
+      showIssue(error);
     }
-  };
+  }
 
+  function errorFor(...fields: Field[]) {
+    if (!issue || (issue.field ? !fields.includes(issue.field) : fields.length > 0)) return null;
+    return (
+      <div className="form-error" id="setup-error" role="alert">
+        <Icon name="alert" size={16} /><span>{issue.field === "volumeFraction" && editingPercent && !validVolume
+          ? "Enter a material budget above 0% and up to 100%." : issue.message}</span>
+      </div>
+    );
+  }
+
+  function input(name: Field, options?: string[], compact = false) {
+    const props = {
+      name,
+      value: values[name],
+      required: true,
+      disabled: busy,
+      "aria-label": labels[name],
+      "aria-invalid": issue?.field === name,
+      "aria-describedby": issue?.field === name ? "setup-error" : undefined,
+    };
+    return (
+      <label className={compact ? "axis-input" : "field"} key={name}>
+        {compact
+          ? <span aria-hidden="true">{name.slice(-1).toUpperCase()}</span>
+          : <span>{labels[name]}</span>}
+        {options ? (
+          <select {...props} onChange={(e) => change(name, e.target.value)}>
+            {options.map((item) => (
+              <option key={item} value={item}>{options === axes ? item.toUpperCase() : item}</option>
+            ))}
+          </select>
+        ) : (
+          <input {...props} type="number" step="any" onChange={(e) => change(name, e.target.value)} />
+        )}
+      </label>
+    );
+  }
+
+  const volume = Number(values.volumeFraction);
+  const formatted = (value: string) => value === "" ? "—" :
+    Number(value).toLocaleString("en-US", { maximumSignificantDigits: 6 }).replace("-", "−");
+  const validVolume = volume > 0 && volume <= 1;
+  const percent = toPercent(volume);
+  const percentage = Math.min(100, Math.max(0, percent));
   return (
-    <form className="run-form" onSubmit={(event) => void submit(event)}>
-      <fieldset disabled={disabled || isSubmitting}>
-        <legend>Mesh</legend>
-        <p>Hex8 elements and physical domain lengths in metres.</p>
-        <div className="form-grid form-grid-six">
-          <NumberField
-            label="Elements X"
-            name="nx"
-            defaultValue={8}
-            min={1}
-            step={1}
-          />
-          <NumberField
-            label="Elements Y"
-            name="ny"
-            defaultValue={4}
-            min={1}
-            step={1}
-          />
-          <NumberField
-            label="Elements Z"
-            name="nz"
-            defaultValue={3}
-            min={1}
-            step={1}
-          />
-          <NumberField
-            label="Length X"
-            name="lx"
-            defaultValue={1}
-            min={Number.MIN_VALUE}
-          />
-          <NumberField
-            label="Length Y"
-            name="ly"
-            defaultValue={0.4}
-            min={Number.MIN_VALUE}
-          />
-          <NumberField
-            label="Length Z"
-            name="lz"
-            defaultValue={0.3}
-            min={Number.MIN_VALUE}
-          />
+    <form className="card setup" id="setup" name="setup" ref={form}
+      aria-label="Problem inputs" onSubmit={(e) => void submit(e)} noValidate>
+      <header className="panel-heading">
+        <h2><Icon name="setup" />Problem inputs</h2>
+        <button type="button" className="link-button" disabled={busy} onClick={reset}
+          title="Restore the default inputs">
+          <Icon name="reset" size={15} />Reset
+        </button>
+      </header>
+      <div className="settings">
+        <div className="budget">
+          <div className="budget-inputs">
+            {input("volumeFraction")}
+            <span aria-hidden="true">=</span>
+            <label className="percent-input">
+              <input type="number" aria-label="Material budget (%)" name="percent" step="any" disabled={busy}
+                aria-invalid={issue?.field === "volumeFraction"}
+                aria-describedby={issue?.field === "volumeFraction" ? "setup-error" : undefined}
+                value={values.volumeFraction === "" || !Number.isFinite(percent) ? "" : percent}
+                onChange={(event) => change("volumeFraction", fromPercent(event.target.value), true)} />
+              <span aria-hidden="true">%</span>
+            </label>
+          </div>
+          {errorFor("volumeFraction")}
+          <div className="range-row">
+            <input
+              aria-label="Target volume percentage" type="range" min="0" max="100" step="any"
+              aria-valuetext={validVolume ? targetPercent(volume) : "Check material budget"}
+              value={percentage} disabled={busy}
+              style={{ backgroundSize: `${percentage}% 100%` }}
+              onChange={(event) => change("volumeFraction", fromPercent(event.target.valueAsNumber.toFixed(1)), true)}
+            />
+          </div>
+          <p>Set material use in either box.</p>
         </div>
-      </fieldset>
-
-      <fieldset disabled={disabled || isSubmitting}>
-        <legend>Material</legend>
-        <p>Isotropic, linear-elastic material in SI units.</p>
-        <div className="form-grid form-grid-three">
-          <NumberField
-            label="Solid modulus (Pa)"
-            name="solidModulus"
-            defaultValue={2e11}
-            min={Number.MIN_VALUE}
-          />
-          <NumberField
-            label="Minimum modulus (Pa)"
-            name="minimumModulus"
-            defaultValue={2e5}
-            min={Number.MIN_VALUE}
-          />
-          <NumberField
-            label="Poisson ratio"
-            name="poissonRatio"
-            defaultValue={0.3}
-            min={-0.999}
-            max={0.499}
-          />
-        </div>
-      </fieldset>
-
-      <fieldset disabled={disabled || isSubmitting}>
-        <legend>Boundary and load</legend>
-        <p>One fully fixed face and one signed, equally distributed face resultant.</p>
-        <div className="form-grid form-grid-six">
-          <SelectField
-            label="Fixed axis"
-            name="supportAxis"
-            options={AXES}
-            defaultValue="x"
-          />
-          <SelectField
-            label="Fixed side"
-            name="supportSide"
-            options={SIDES}
-            defaultValue="min"
-          />
-          <SelectField
-            label="Load face axis"
-            name="loadAxis"
-            options={AXES}
-            defaultValue="x"
-          />
-          <SelectField
-            label="Load face side"
-            name="loadSide"
-            options={SIDES}
-            defaultValue="max"
-          />
-          <SelectField
-            label="Load direction"
-            name="loadDirection"
-            options={AXES}
-            defaultValue="y"
-          />
-          <NumberField label="Total load (N)" name="loadTotal" defaultValue={-1000} />
-        </div>
-      </fieldset>
-
-      <fieldset disabled={disabled || isSubmitting}>
-        <legend>Optimization</legend>
-        <p>Density-filtered SIMP settings for this run.</p>
-        <div className="form-grid form-grid-four">
-          <NumberField
-            label="Volume fraction"
-            name="volumeFraction"
-            defaultValue={0.3}
-            min={Number.MIN_VALUE}
-            max={1}
-          />
-          <NumberField
-            label="Filter radius (m)"
-            name="filterRadius"
-            defaultValue={0.15}
-            min={Number.MIN_VALUE}
-          />
-          <NumberField label="Penalty" name="penalty" defaultValue={3} min={1} />
-          <NumberField
-            label="Minimum density"
-            name="minimumDensity"
-            defaultValue={0.001}
-            min={Number.MIN_VALUE}
-            max={0.999}
-          />
-          <NumberField
-            label="Move limit"
-            name="moveLimit"
-            defaultValue={0.2}
-            min={Number.MIN_VALUE}
-            max={1}
-          />
-          <NumberField
-            label="Convergence tolerance"
-            name="convergenceTolerance"
-            defaultValue={0.01}
-            min={Number.MIN_VALUE}
-          />
-          <NumberField
-            label="Maximum iterations"
-            name="maxIterations"
-            defaultValue={40}
-            min={1}
-            step={1}
-          />
-        </div>
-      </fieldset>
-
-      <div className="form-actions">
-        <div className="submission-feedback" aria-live="polite">
-          {submissionError ? (
-            <span className="form-error" role="alert">
-              {submissionError}
-            </span>
-          ) : submittedId ? (
-            <span className="form-success">
-              Run {shortId(submittedId)} submitted.
-            </span>
-          ) : (
-            <span>Runs execute asynchronously and appear at the top of history.</span>
-          )}
-        </div>
-        <button
-          className="submit-run-button"
-          type="submit"
-          disabled={disabled || isSubmitting}
-        >
-          {isSubmitting
-            ? "Submitting…"
-            : disabled
-              ? "Loading history…"
-              : "Submit optimization"}
+        <Group title="Geometry & mesh" icon="grid" expanded
+          description={`${values.nx} × ${values.ny} × ${values.nz} elements`}>
+          <fieldset>
+            <legend>Dimensions (m)</legend>
+            <div className="field-grid triple">
+              {input("lx", undefined, true)}{input("ly", undefined, true)}{input("lz", undefined, true)}
+            </div>
+            {errorFor("lx", "ly", "lz")}
+          </fieldset>
+          <fieldset>
+            <legend>Elements per axis</legend>
+            <div className="field-grid triple">
+              {input("nx", undefined, true)}{input("ny", undefined, true)}{input("nz", undefined, true)}
+            </div>
+            {errorFor("nx", "ny", "nz")}
+          </fieldset>
+        </Group>
+        <Group title="Supports & load" icon="load"
+          description={`Fixed ${values.supportAxis.toUpperCase()} ${values.supportSide} · ${formatted(values.loadTotal)} N along ${values.loadDirection.toUpperCase()}`}>
+          <div className="field-grid">
+            {input("supportAxis", axes)}{input("supportSide", sides)}
+            {errorFor("supportAxis", "supportSide")}
+            {input("loadAxis", axes)}{input("loadSide", sides)}
+            {errorFor("loadAxis", "loadSide")}
+            {input("loadDirection", axes)}{input("loadTotal")}
+            {errorFor("loadDirection", "loadTotal")}
+          </div>
+          <p>The fixed face cannot move. The signed force is shared across all nodes on the load face.</p>
+        </Group>
+        <Group title="Material" icon="layers"
+          description={`${values.solidModulus ? Number((Number(values.solidModulus) / 1e9).toPrecision(5)) : "—"} GPa · Poisson ratio ${values.poissonRatio || "—"}`}>
+          <div className="field-grid">
+            {input("solidModulus")}{input("minimumModulus")}
+            {errorFor("solidModulus", "minimumModulus")}
+            {input("poissonRatio")}
+            {errorFor("poissonRatio")}
+          </div>
+          <p>The model uses the same material properties in every direction. Higher solid modulus means a stiffer material.</p>
+        </Group>
+        <Group title="Solver settings" icon="settings"
+          description={`${values.maxIterations || "—"} iterations max · ${values.convergenceTolerance || "—"} tolerance`}>
+          <div className="field-grid">
+            {input("filterRadius")}{input("penalty")}
+            {errorFor("filterRadius", "penalty")}
+            {input("minimumDensity")}{input("moveLimit")}
+            {errorFor("minimumDensity", "moveLimit")}
+            {input("convergenceTolerance")}{input("maxIterations")}
+            {errorFor("convergenceTolerance", "maxIterations")}
+          </div>
+          <p>Each iteration adjusts the layout. A smaller tolerance asks for less change between steps. The iteration limit caps the number of steps.</p>
+        </Group>
+      </div>
+      <div className="submit-area">
+        <MeshWarning counts={[+values.nx, +values.ny, +values.nz]} disabled={busy} onReduce={restoreDefaultMesh} />
+        {errorFor()}
+        <span role="status" className="sr-only">{receipt && `Run ${receipt} submitted.`}</span>
+        <button className="primary" type="submit" disabled={disabled || busy}>
+          <Icon name="play" size={17} />
+          {busy ? "Submitting…" : disabled ? "Loading history…" : "Submit optimization"}
         </button>
       </div>
     </form>
   );
 }
 
-function NumberField({
-  label,
-  name,
-  defaultValue,
-  min,
-  max,
-  step = "any",
-}: {
-  label: string;
-  name: string;
-  defaultValue: number;
-  min?: number;
-  max?: number;
-  step?: number | "any";
+function Group({ title, icon, children, expanded, description }: {
+  description: string;
+  title: string;
+  icon: "layers" | "load" | "settings" | "grid";
+  children: ReactNode;
+  expanded?: boolean;
 }) {
   return (
-    <label className="form-field">
-      <span>{label}</span>
-      <input
-        name={name}
-        type="number"
-        defaultValue={defaultValue}
-        min={min}
-        max={max}
-        step={step}
-        required
-      />
-    </label>
+    <details open={expanded}>
+      <summary>
+        <Icon name={icon} />
+        <span>{title}<small>{description}</small></span>
+        <Icon name="chevron" size={16} />
+      </summary>
+      <div className="group-content">{children}</div>
+    </details>
   );
-}
-
-function SelectField<T extends string>({
-  label,
-  name,
-  options,
-  defaultValue,
-}: {
-  label: string;
-  name: string;
-  options: T[];
-  defaultValue: T;
-}) {
-  return (
-    <label className="form-field">
-      <span>{label}</span>
-      <select name={name} defaultValue={defaultValue} required>
-        {options.map((option) => (
-          <option key={option}>{option}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function problemFromForm(form: FormData): TopologyProblem {
-  const nx = integer(form, "nx", "Elements X");
-  const ny = integer(form, "ny", "Elements Y");
-  const nz = integer(form, "nz", "Elements Z");
-  const solidModulus = finiteNumber(form, "solidModulus", "Solid modulus");
-  const minimumModulus = finiteNumber(form, "minimumModulus", "Minimum modulus");
-  const poissonRatio = finiteNumber(form, "poissonRatio", "Poisson ratio");
-  const loadTotal = finiteNumber(form, "loadTotal", "Total load");
-  const volumeFraction = finiteNumber(form, "volumeFraction", "Volume fraction");
-  const minimumDensity = finiteNumber(form, "minimumDensity", "Minimum density");
-  const moveLimit = finiteNumber(form, "moveLimit", "Move limit");
-
-  positive(nx, "Elements X");
-  positive(ny, "Elements Y");
-  positive(nz, "Elements Z");
-  positive(solidModulus, "Solid modulus");
-  positive(minimumModulus, "Minimum modulus");
-  if (minimumModulus >= solidModulus) {
-    throw new Error("Minimum modulus must be less than solid modulus.");
-  }
-  if (poissonRatio <= -1 || poissonRatio >= 0.5) {
-    throw new Error("Poisson ratio must be between -1 and 0.5.");
-  }
-  if (loadTotal === 0) {
-    throw new Error("Total load must be nonzero.");
-  }
-  within(volumeFraction, 0, 1, "Volume fraction", true);
-  within(minimumDensity, 0, 1, "Minimum density", false);
-  if (minimumDensity >= volumeFraction) {
-    throw new Error("Minimum density must be less than volume fraction.");
-  }
-  within(moveLimit, 0, 1, "Move limit", true);
-
-  return {
-    mesh: {
-      element_counts: [nx, ny, nz],
-      lengths: [
-        positiveNumber(form, "lx", "Length X"),
-        positiveNumber(form, "ly", "Length Y"),
-        positiveNumber(form, "lz", "Length Z"),
-      ],
-    },
-    material: {
-      solid_modulus: solidModulus,
-      minimum_modulus: minimumModulus,
-      poisson_ratio: poissonRatio,
-    },
-    supports: [{
-      axis: axis(form, "supportAxis"),
-      side: side(form, "supportSide"),
-      directions: ["x", "y", "z"],
-    }],
-    loads: [{
-      kind: "face",
-      axis: axis(form, "loadAxis"),
-      side: side(form, "loadSide"),
-      direction: axis(form, "loadDirection"),
-      total: loadTotal,
-    }],
-    optimization: {
-      volume_fraction: volumeFraction,
-      filter_radius: positiveNumber(form, "filterRadius", "Filter radius"),
-      penalty: atLeast(form, "penalty", "Penalty", 1),
-      minimum_density: minimumDensity,
-      move_limit: moveLimit,
-      convergence_tolerance: positiveNumber(
-        form,
-        "convergenceTolerance",
-        "Convergence tolerance",
-      ),
-      max_iterations: positiveInteger(form, "maxIterations", "Maximum iterations"),
-    },
-    initial_density: null,
-  };
-}
-
-function finiteNumber(form: FormData, name: string, label: string): number {
-  const value = Number(form.get(name));
-  if (!Number.isFinite(value)) {
-    throw new Error(`${label} must be a finite number.`);
-  }
-  return value;
-}
-
-function integer(form: FormData, name: string, label: string): number {
-  const value = finiteNumber(form, name, label);
-  if (!Number.isInteger(value)) {
-    throw new Error(`${label} must be an integer.`);
-  }
-  return value;
-}
-
-function positiveInteger(form: FormData, name: string, label: string): number {
-  const value = integer(form, name, label);
-  positive(value, label);
-  return value;
-}
-
-function positiveNumber(form: FormData, name: string, label: string): number {
-  const value = finiteNumber(form, name, label);
-  positive(value, label);
-  return value;
-}
-
-function atLeast(form: FormData, name: string, label: string, minimum: number) {
-  const value = finiteNumber(form, name, label);
-  if (value < minimum) {
-    throw new Error(`${label} must be at least ${minimum}.`);
-  }
-  return value;
-}
-
-function positive(value: number, label: string) {
-  if (value <= 0) {
-    throw new Error(`${label} must be greater than zero.`);
-  }
-}
-
-function within(
-  value: number,
-  minimum: number,
-  maximum: number,
-  label: string,
-  includeMaximum: boolean,
-) {
-  if (value <= minimum || (includeMaximum ? value > maximum : value >= maximum)) {
-    const closing = includeMaximum ? "]" : ")";
-    throw new Error(`${label} must lie in (${minimum}, ${maximum}${closing}.`);
-  }
-}
-
-function axis(form: FormData, name: string): Axis {
-  const value = form.get(name);
-  if (value === "x" || value === "y" || value === "z") {
-    return value;
-  }
-  throw new Error("Axis selection is invalid.");
-}
-
-function side(form: FormData, name: string): FaceSide {
-  const value = form.get(name);
-  if (value === "min" || value === "max") {
-    return value;
-  }
-  throw new Error("Face side selection is invalid.");
-}
-
-function shortId(runId: string) {
-  return runId.length > 12 ? `${runId.slice(0, 8)}…${runId.slice(-4)}` : runId;
-}
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unexpected request failure";
 }

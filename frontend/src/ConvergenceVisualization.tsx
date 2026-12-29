@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Config, Data, Layout, Shape } from "plotly.js-dist-min";
 
+import { densityReading, targetPercent, toPercent } from "./displayNumbers";
 import type { IterationResult } from "./types";
 
 interface ConvergenceVisualizationProps {
@@ -29,12 +30,20 @@ export function ConvergenceVisualization({
     }
 
     let disposed = false;
+    let started = false;
+    let observer: IntersectionObserver | undefined;
     let plotly: typeof import("plotly.js-basic-dist-min").default | null = null;
-    setRenderState("loading");
+    setRenderState("idle");
     setRenderError(null);
 
-    void import("plotly.js-basic-dist-min")
-      .then(async (module) => {
+    const draw = async () => {
+      if (disposed || started) return;
+      started = true;
+      observer?.disconnect();
+      setRenderState("loading");
+      try {
+        const module = await import("plotly.js-basic-dist-min");
+        if (disposed) return;
         plotly = module.default;
         await plotly.react(
           graph,
@@ -42,21 +51,28 @@ export function ConvergenceVisualization({
           convergenceLayout(history, targetVolumeFraction, convergenceTolerance),
           convergenceConfig(),
         );
-        if (disposed) {
-          plotly.purge(graph);
-          return;
-        }
-        setRenderState("ready");
-      })
-      .catch((error: unknown) => {
+        if (!disposed) setRenderState("ready");
+      } catch (error) {
         if (!disposed) {
           setRenderError(errorMessage(error));
           setRenderState("idle");
         }
+      }
+    };
+
+    // The summary and link target are always present, even before Plotly loads.
+    if (typeof IntersectionObserver === "undefined") {
+      void draw();
+    } else {
+      observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void draw();
       });
+      observer.observe(graph.closest("#curves") ?? graph);
+    }
 
     return () => {
       disposed = true;
+      observer?.disconnect();
       plotly?.purge(graph);
     };
   }, [history, targetVolumeFraction, convergenceTolerance]);
@@ -71,6 +87,7 @@ export function ConvergenceVisualization({
     );
   }
 
+  const change = densityReading(summary.final.density_change, convergenceTolerance);
   return (
     <div className="convergence-visualization">
       <div className="convergence-summary">
@@ -81,16 +98,17 @@ export function ConvergenceVisualization({
         <SummaryMetric
           label="Compliance change"
           value={formatPercent(summary.complianceChange)}
+          note="first recorded to final"
         />
         <SummaryMetric
           label="Final volume"
           value={`${(summary.final.volume_fraction * 100).toFixed(2)}%`}
-          note={`target ${(targetVolumeFraction * 100).toFixed(2)}%`}
+          note={`target ${targetPercent(targetVolumeFraction, true)}`}
         />
         <SummaryMetric
           label="Final density change"
-          value={formatScientific(summary.final.density_change)}
-          note={`tolerance ${formatScientific(convergenceTolerance)}`}
+          value={change.value}
+          note={change.note}
         />
       </div>
 
@@ -112,9 +130,9 @@ export function ConvergenceVisualization({
           </div>
         )}
       </div>
-      <p className="convergence-note">
-        Post-update states · hover to compare exact iteration values
-      </p>
+      {renderState === "ready" && (
+        <p className="convergence-note">Hover over a point for the values after that step.</p>
+      )}
     </div>
   );
 }
@@ -155,17 +173,19 @@ function convergenceTraces(history: readonly IterationResult[]): Data[] {
       yaxis: "y",
       line: { color: "#2f6fed", width: 2.2 },
       marker: { color: "#2f6fed", size: 5 },
-      hovertemplate: "Iteration %{x}<br>Compliance %{y:.6g}<extra></extra>",
+      text: history.map((state) => String(state.compliance)),
+      hovertemplate: "Iteration %{x}<br>Compliance %{text} N·m<extra></extra>",
     },
     {
       ...common,
       name: "Volume fraction",
-      y: history.map((state) => state.volume_fraction * 100),
+      y: history.map((state) => toPercent(state.volume_fraction)),
       xaxis: "x2",
       yaxis: "y2",
       line: { color: "#14866d", width: 2.2 },
       marker: { color: "#14866d", size: 5 },
-      hovertemplate: "Iteration %{x}<br>Volume %{y:.3f}%<extra></extra>",
+      text: history.map((state) => targetPercent(state.volume_fraction)),
+      hovertemplate: "Iteration %{x}<br>Volume %{text}<extra></extra>",
     },
     {
       ...common,
@@ -175,7 +195,8 @@ function convergenceTraces(history: readonly IterationResult[]): Data[] {
       yaxis: "y3",
       line: { color: "#b46e16", width: 2.2 },
       marker: { color: "#b46e16", size: 5 },
-      hovertemplate: "Iteration %{x}<br>Density change %{y:.6g}<extra></extra>",
+      text: history.map((state) => String(state.density_change)),
+      hovertemplate: "Iteration %{x}<br>Density change %{text}<extra></extra>",
     },
   ];
 }
@@ -185,7 +206,7 @@ function convergenceLayout(
   targetVolumeFraction: number,
   convergenceTolerance: number,
 ): Partial<Layout> {
-  const targetVolumePercent = targetVolumeFraction * 100;
+  const targetVolumePercent = toPercent(targetVolumeFraction);
   const xAxis = {
     domain: [0, 1] as [number, number],
     gridcolor: "#e1e6ec",
@@ -258,7 +279,7 @@ function convergenceLayout(
         y: targetVolumePercent,
         yref: "y2",
         yshift: 9,
-        text: `Target ${targetVolumePercent.toFixed(2)}%`,
+        text: `Target ${targetPercent(targetVolumeFraction, true)}`,
         showarrow: false,
         font: { color: "#14866d", size: 10 },
       },
@@ -269,7 +290,7 @@ function convergenceLayout(
         y: convergenceTolerance,
         yref: "y3",
         yshift: 9,
-        text: `Tolerance ${formatScientific(convergenceTolerance)}`,
+        text: `Tolerance ${convergenceTolerance}`,
         showarrow: false,
         font: { color: "#9a5b12", size: 10 },
       },
@@ -314,8 +335,8 @@ function referenceLines(
       x0: 0,
       x1: 1,
       yref: "y2",
-      y0: targetVolumeFraction * 100,
-      y1: targetVolumeFraction * 100,
+      y0: toPercent(targetVolumeFraction),
+      y1: toPercent(targetVolumeFraction),
       line: { color: "#14866d", dash: "dot", width: 1.4 },
     },
     {
@@ -362,16 +383,6 @@ function formatPercent(value: number | null) {
     return "n/a";
   }
   return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
-}
-
-function formatScientific(value: number) {
-  if (value === 0) {
-    return "0";
-  }
-  if (Math.abs(value) >= 0.01 && Math.abs(value) < 10_000) {
-    return value.toLocaleString(undefined, { maximumSignificantDigits: 5 });
-  }
-  return value.toExponential(2);
 }
 
 function errorMessage(error: unknown) {
