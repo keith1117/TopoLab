@@ -61,9 +61,10 @@ describe("API client", () => {
       }),
     ));
 
-    await expect(listRuns()).rejects.toThrow(
-      "loads → 0 → total: Input should not be 0",
-    );
+    await expect(listRuns()).rejects.toMatchObject({
+      message: "loads → 0 → total: Input should not be 0",
+      location: ["body", "loads", 0, "total"],
+    });
   });
 });
 

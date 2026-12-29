@@ -44,6 +44,12 @@ docker compose up --build -d
 Open <http://127.0.0.1:8080>. See [getting started](docs/getting_started.md) for the
 walkthrough, result format and local-stack limits.
 
+In the [workspace](docs/frontend.md#inspect-a-beam-locally), check the
+striped fixed face and orange load arrows, then choose **Submit optimization**.
+Open **Optimization result** to check convergence. **Volume fraction** sets
+the material budget for a run. **Density threshold** only changes which
+cells you see in a saved result.
+
 ## Documentation
 
 | Entry | Purpose |

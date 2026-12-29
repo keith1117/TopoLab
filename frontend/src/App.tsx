@@ -1,662 +1,471 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
-import { cancelRun, getRun, listRuns } from "./api";
+import { createRun } from "./api";
 import { ConvergenceVisualization } from "./ConvergenceVisualization";
 import { DensityVisualization } from "./DensityVisualization";
+import { densityReading, targetPercent } from "./displayNumbers";
+import { Icon } from "./Icon";
+import { IterationNotice } from "./IterationNotice";
+import { ModelPreview } from "./ModelPreview";
+import { defaults, problemFromValues } from "./problemForm";
 import { RunSubmissionForm } from "./RunSubmissionForm";
-import type { RunSnapshot, RunStatus, RunSummary } from "./types";
+import { isActive, useRuns, type SavedLoad } from "./useRuns";
+import type { Direction, RunSnapshot, RunSummary, TopologyProblem } from "./types";
 
-const STATUS_LABELS: Record<RunStatus, string> = {
-  queued: "Queued",
-  running: "Running",
-  succeeded: "Succeeded",
-  failed: "Failed",
-  cancelled: "Cancelled",
-};
+type Workspace = ReturnType<typeof useRuns>;
 
 export function App() {
-  const detailPanelRef = useRef<HTMLElement>(null);
-  const [runs, setRuns] = useState<RunSummary[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<RunSnapshot | null>(null);
-  const [listError, setListError] = useState<string | null>(null);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [isDetailLoading, setIsDetailLoading] = useState(false);
-  const [cancellingRunId, setCancellingRunId] = useState<string | null>(null);
-  const [cancellationError, setCancellationError] = useState<{
-    runId: string;
-    message: string;
-  } | null>(null);
+  const jobs = useRuns();
+  const [draft, setDraft] = useState<TopologyProblem | null>(() => problemFromValues(defaults));
+  const [showModel, setShowModel] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const guide = useRef<HTMLDialogElement>(null);
+  const viewer = useRef<HTMLElement>(null);
+  const openedFromHistory = useRef(false);
 
-  const loadInitialRuns = useCallback(async () => {
-    setIsInitialLoading(true);
-    setListError(null);
-    setSelectedId(null);
-    setDetail(null);
-    setDetailError(null);
-    setCancellationError(null);
-    try {
-      const page = await listRuns();
-      setRuns(page.items);
-      setNextCursor(page.next_cursor);
-    } catch (error) {
-      setRuns([]);
-      setNextCursor(null);
-      setListError(errorMessage(error));
-    } finally {
-      setIsInitialLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadInitialRuns();
-  }, [loadInitialRuns]);
-
-  useEffect(() => {
-    if (
-      !detail
-      || (detail.status !== "queued" && detail.status !== "running")
-      || cancellingRunId === detail.run_id
-    ) {
-      return;
-    }
-    let ignore = false;
-    const timeout = window.setTimeout(async () => {
-      try {
-        const updated = await getRun(detail.run_id);
-        if (ignore) {
-          return;
-        }
-        setDetail(updated);
-        setRuns((current) => current.map(
-          (run) => run.run_id === updated.run_id ? updated : run,
-        ));
-      } catch (error) {
-        if (!ignore) {
-          setDetailError(errorMessage(error));
-        }
+  function revealRun() {
+    setShowModel(false);
+    // Only an explicit open or submission moves focus. Background polling must not.
+    requestAnimationFrame(() => {
+      const panel = viewer.current;
+      const tab = panel?.querySelector<HTMLButtonElement>('#result-tab[aria-selected="true"]');
+      if (!panel || !tab) return;
+      tab.focus({ preventScroll: true });
+      if (window.matchMedia?.("(max-width: 980px)")?.matches || panel.getBoundingClientRect().top < 0) {
+        panel.scrollIntoView?.({ block: "start" });
       }
-    }, 500);
-    return () => {
-      ignore = true;
-      window.clearTimeout(timeout);
-    };
-  }, [cancellingRunId, detail]);
+    });
+  }
 
-  const loadMore = async () => {
-    if (!nextCursor || isLoadingMore) {
-      return;
-    }
-    setIsLoadingMore(true);
-    setListError(null);
+  async function submitProblem(problem: TopologyProblem) {
+    setBusy(true);
     try {
-      const page = await listRuns(nextCursor);
-      setRuns((current) => [...current, ...page.items]);
-      setNextCursor(page.next_cursor);
-    } catch (error) {
-      setListError(errorMessage(error));
+      const created = await createRun(problem);
+      jobs.accept(created);
+      revealRun();
+      return created;
     } finally {
-      setIsLoadingMore(false);
+      setBusy(false);
     }
-  };
+  }
 
-  const openRun = async (runId: string) => {
-    setSelectedId(runId);
-    setDetail(null);
-    setDetailError(null);
-    setCancellationError(null);
-    setIsDetailLoading(true);
-    try {
-      setDetail(await getRun(runId));
-      if (window.matchMedia?.("(max-width: 980px)")?.matches) {
-        requestAnimationFrame(() => {
-          detailPanelRef.current?.scrollIntoView?.({
-            behavior: "smooth",
-            block: "start",
-          });
-        });
-      }
-    } catch (error) {
-      setDetailError(errorMessage(error));
-    } finally {
-      setIsDetailLoading(false);
-    }
-  };
-
-  const acceptSubmittedRun = (run: RunSnapshot) => {
-    setRuns((current) => [run, ...current.filter((item) => item.run_id !== run.run_id)]);
-    setSelectedId(run.run_id);
-    setDetail(run);
-    setDetailError(null);
-    setCancellationError(null);
-    setListError(null);
-  };
-
-  const requestCancellation = async () => {
-    if (
-      !detail
-      || (detail.status !== "queued" && detail.status !== "running")
-      || detail.cancel_requested
-      || cancellingRunId === detail.run_id
-    ) {
-      return;
-    }
-    const runId = detail.run_id;
-    setCancellingRunId(runId);
-    setCancellationError(null);
-    try {
-      const updated = await cancelRun(runId);
-      setDetail((current) => current?.run_id === runId ? updated : current);
-      setRuns((current) => current.map(
-        (run) => run.run_id === updated.run_id ? updated : run,
-      ));
-    } catch (error) {
-      setCancellationError({ runId, message: errorMessage(error) });
-    } finally {
-      setCancellingRunId((current) => current === runId ? null : current);
-    }
-  };
-
-  const counts = useMemo(() => summarizeStatuses(runs), [runs]);
+  const run = jobs.detail;
+  const result = run?.status === "succeeded" ? run.result : null;
+  const hasHistory = jobs.runs.length > 0;
+  const initial = jobs.loading === "initial";
+  const connection = jobs.listError ? "History offline" : jobs.detailError ? "Updates paused"
+    : initial ? "Connecting" : "API connected";
 
   return (
-    <div className="app-shell">
-      <header className="hero">
-        <nav className="topbar" aria-label="Product">
-          <div className="brand-lockup">
-            <span className="brand-mark" aria-hidden="true">
-              TL
+    <>
+      <header className="app-header">
+        <div className="topbar">
+          <div className="brand">
+            <img src="/favicon.svg" width="32" height="32" alt="" />
+            <strong>TopoLab</strong>
+            <h1>Optimization workspace</h1>
+          </div>
+          <div className="header-actions">
+            <span className={`connection ${jobs.listError || jobs.detailError ? "offline" : initial ? "checking" : ""}`}>
+              {connection}
             </span>
-            <div>
-              <strong>TopoLab</strong>
-              <span>Optimization workspace</span>
-            </div>
+            <button className="secondary" type="button" onClick={() => guide.current?.showModal()}>
+              <Icon name="guide" size={17} />Quick guide
+            </button>
           </div>
-          <div className="contract-state">
-            <span className="contract-dot" aria-hidden="true" />
-            Persistent run history
-          </div>
-        </nav>
-
-        <div className="hero-copy">
-          <div>
-            <p className="eyebrow">Structured 3D SIMP · Operations</p>
-            <h1>Configure, run, and inspect.</h1>
-            <p className="hero-description">
-              Submit a structured 3D optimization problem, then inspect solver
-              progress and terminal results through the frozen platform contract.
-            </p>
-          </div>
-          <button
-            className="refresh-button"
-            type="button"
-            onClick={() => void loadInitialRuns()}
-            disabled={isInitialLoading}
-          >
-            <span aria-hidden="true">↻</span>
-            {isInitialLoading ? "Refreshing" : "Refresh runs"}
-          </button>
-        </div>
-
-        <div className="metric-strip" aria-label="Loaded run summary">
-          <Metric label="Loaded" value={runs.length} />
-          <Metric label="Active" value={counts.active} tone="blue" />
-          <Metric label="Succeeded" value={counts.succeeded} tone="green" />
-          <Metric label="Needs attention" value={counts.attention} tone="red" />
         </div>
       </header>
+      <nav className="mobile-nav" aria-label="Workspace sections">
+        <a href="#setup">Inputs</a>
+        <a href="#viewer">Viewer</a>
+        <a href="#history">History</a>
+        {!showModel && result && <a href="#curves">Curves</a>}
+      </nav>
 
-      <main className="workspace">
-        <section className="panel submission-panel" aria-labelledby="submission-title">
-          <div className="panel-heading">
-            <div>
-              <p className="section-kicker">Problem definition</p>
-              <h2 id="submission-title">New optimization run</h2>
-            </div>
-            <span className="page-note">SI units · face resultant</span>
-          </div>
+      <main className="workspace"
+        onMouseDownCapture={(event) => {
+          if (event.detail > 1 && openedFromHistory.current) event.preventDefault();
+        }}
+        onClickCapture={(event) => {
+          // Opening a row moves the viewport. A second click at the same
+          // coordinates may now hit an unrelated row or even Submit.
+          if (event.detail > 1 && openedFromHistory.current) {
+            event.stopPropagation();
+            event.preventDefault();
+            return;
+          }
+          openedFromHistory.current = event.detail === 1 && event.target instanceof Element
+            && !!event.target.closest(".run-row");
+        }}>
+        <div className="setup-column">
           <RunSubmissionForm
-            onCreated={acceptSubmittedRun}
-            disabled={isInitialLoading}
+            disabled={initial}
+            onPreview={(problem) => { setDraft(problem); setShowModel(true); }}
+            onSubmitProblem={submitProblem}
+            busy={busy}
           />
+        </div>
+        <section id="viewer" className="card viewer" aria-label="Model and result" ref={viewer}>
+          <ViewTabs
+            showModel={showModel}
+            onSelect={setShowModel}
+            draftLabel={draft ? `Draft target ${targetPercent(draft.optimization.volume_fraction)}` : "Check inputs"}
+            runLabel={resultCaption(jobs)}
+          />
+          <div role="tabpanel" id="model-panel" aria-labelledby="model-tab" hidden={!showModel}>
+            {draft && (
+              <p className="preview-note">
+                <Icon name="cube" size={17} />
+                <span>The blue grid shows the available space. Submit to see where the material goes.</span>
+              </p>
+            )}
+            <ModelPreview problem={draft} />
+          </div>
+          <div role="tabpanel" id="result-panel" aria-labelledby="result-tab" hidden={showModel}>
+            {!jobs.selectedId ? (
+              <div className="result-empty">
+                <Icon name="layers" size={30} />
+                <h2>{initial ? "Loading history…" : hasHistory ? "Choose a run" : jobs.listError ? "History unavailable" : "No result yet"}</h2>
+                <p>{hasHistory
+                  ? "Open a saved run or submit the model to calculate a new result."
+                  : jobs.listError ? "Try loading your history again to see saved results."
+                  : "Check the model inputs and submit an optimization to see the result here."}</p>
+                <div>
+                  {(hasHistory || jobs.listError) && <a className="secondary" href="#history">Open run history</a>}
+                  <a className="link-button" href="#setup" onClick={() => setShowModel(true)}>Go to inputs</a>
+                </div>
+              </div>
+            ) : (
+              <>
+                <header className="panel-heading">
+                  <h2><Icon name="cube" />{result ? "3D density" : "Run detail"}</h2>
+                  {run && <StatusBadge run={run} converged={result?.converged} detail />}
+                </header>
+                {jobs.detailError && (
+                  <ErrorNotice title={run ? "Updates paused" : "Could not load detail"}
+                    message={jobs.detailError} retry={() => void jobs.select(jobs.selectedId!)} />
+                )}
+                {run ? (
+                  <RunDetail key={run.run_id} run={run} jobs={jobs} busy={busy}
+                    visible={!showModel} onSubmitProblem={submitProblem} />
+                ) : !jobs.detailError && <p className="loading" role="status">Loading run…</p>}
+              </>
+            )}
+          </div>
         </section>
 
-        <section className="panel history-panel" aria-labelledby="history-title">
-          <div className="panel-heading">
-            <div>
-              <p className="section-kicker">Operations log</p>
-              <h2 id="history-title">Optimization runs</h2>
-            </div>
-            <span className="page-note">Newest first</span>
-          </div>
+        <History jobs={jobs} onSelect={(id) => { void jobs.select(id); revealRun(); }} />
 
-          {listError && (
-            <ErrorNotice
-              title="Could not load runs"
-              message={listError}
-              actionLabel="Try again"
-              onAction={() => void loadInitialRuns()}
+        {!showModel && run && result && (
+          <section id="curves" className="card curves" aria-labelledby="convergence-title">
+            <header className="panel-heading">
+              <h2 id="convergence-title"><Icon name="chart" />Convergence history</h2>
+              <a className="link-button" href="#viewer">Back to result</a>
+            </header>
+            <ConvergenceVisualization
+              key={run.run_id}
+              history={result.history}
+              targetVolumeFraction={run.problem.optimization.volume_fraction}
+              convergenceTolerance={run.problem.optimization.convergence_tolerance}
             />
-          )}
-
-          {isInitialLoading ? (
-            <RunListSkeleton />
-          ) : listError && runs.length === 0 ? null : runs.length === 0 ? (
-            <div className="empty-state">
-              <span className="empty-glyph" aria-hidden="true">
-                ∅
-              </span>
-              <h3>No runs yet</h3>
-              <p>Submitted optimization jobs will appear here in UTC order.</p>
-            </div>
-          ) : (
-            <div className="run-list">
-              <div className="run-list-header" aria-hidden="true">
-                <span>Status</span>
-                <span>Run ID</span>
-                <span>Iteration</span>
-                <span>Updated</span>
-              </div>
-              {runs.map((run) => (
-                <button
-                  className="run-row"
-                  data-selected={selectedId === run.run_id}
-                  key={run.run_id}
-                  type="button"
-                  aria-label={`Open run ${run.run_id}`}
-                  aria-pressed={selectedId === run.run_id}
-                  onClick={() => void openRun(run.run_id)}
-                >
-                  <StatusBadge status={run.status} />
-                  <span className="run-id" title={run.run_id}>
-                    {shortId(run.run_id)}
-                  </span>
-                  <span className="iteration-value">
-                    <small>Iteration</small>
-                    {run.iteration.toLocaleString()}
-                  </span>
-                  <span className="time-value">
-                    <small>Updated</small>
-                    {formatTimestamp(run.updated_at)}
-                  </span>
-                  <span className="row-arrow" aria-hidden="true">
-                    →
-                  </span>
-                </button>
-              ))}
-              {nextCursor && (
-                <button
-                  className="load-more-button"
-                  type="button"
-                  onClick={() => void loadMore()}
-                  disabled={isLoadingMore}
-                >
-                  {isLoadingMore ? "Loading…" : "Load more runs"}
-                </button>
-              )}
-            </div>
-          )}
-        </section>
-
-        <aside
-          className="panel detail-panel"
-          aria-labelledby="detail-title"
-          ref={detailPanelRef}
-        >
-          <div className="panel-heading detail-heading">
-            <div>
-              <p className="section-kicker">Inspection</p>
-              <h2 id="detail-title">Run detail</h2>
-            </div>
-            {detail && <StatusBadge status={detail.status} />}
-          </div>
-
-          {!selectedId ? (
-            <div className="detail-placeholder">
-              <div className="axis-cube" aria-hidden="true">
-                <span>x</span>
-                <span>y</span>
-                <span>z</span>
-              </div>
-              <h3>Select a run</h3>
-              <p>Choose a row to inspect its latest solver state and result.</p>
-            </div>
-          ) : isDetailLoading ? (
-            <DetailSkeleton />
-          ) : detailError ? (
-            <ErrorNotice title="Could not load detail" message={detailError} />
-          ) : detail ? (
-            <RunDetail
-              run={detail}
-              isCancelling={cancellingRunId === detail.run_id}
-              cancellationError={
-                cancellationError?.runId === detail.run_id
-                  ? cancellationError.message
-                  : null
-              }
-              onCancel={() => void requestCancellation()}
-            />
-          ) : null}
-        </aside>
-
-        {detail?.result && (
-          <>
-            <section
-              className="panel convergence-panel"
-              aria-labelledby="convergence-title"
-            >
-              <div className="panel-heading convergence-heading">
-                <div>
-                  <p className="section-kicker">Optimization trajectory</p>
-                  <h2 id="convergence-title">Convergence history</h2>
-                </div>
-                <span className="mesh-chip">
-                  {detail.result.history.length.toLocaleString()} recorded states
-                </span>
-              </div>
-              <ConvergenceVisualization
-                key={`convergence-${detail.run_id}`}
-                history={detail.result.history}
-                targetVolumeFraction={detail.problem.optimization.volume_fraction}
-                convergenceTolerance={
-                  detail.problem.optimization.convergence_tolerance
-                }
-              />
-            </section>
-
-            <section
-              className="panel density-panel"
-              aria-labelledby="density-title"
-            >
-              <div className="panel-heading density-heading">
-                <div>
-                  <p className="section-kicker">Final physical field</p>
-                  <h2 id="density-title">3D density</h2>
-                </div>
-                <span className="mesh-chip">
-                  {detail.problem.mesh.element_counts.join(" × ")} elements
-                </span>
-              </div>
-              <DensityVisualization
-                key={`density-${detail.run_id}`}
-                density={detail.result.physical_density}
-                mesh={detail.problem.mesh}
-              />
-            </section>
-          </>
+          </section>
         )}
       </main>
+      <dialog ref={guide} aria-labelledby="guide-title">
+        <header className="panel-heading">
+          <h2 id="guide-title"><Icon name="guide" />Quick guide</h2>
+          <button type="button" aria-label="Close guide" onClick={() => guide.current?.close()}><Icon name="close" /></button>
+        </header>
+        <ol>
+          <li><strong>Set the material budget</strong>
+            The default beam has a budget of 30% of its full volume. Enter 0.3 or 30% to set the same budget. The solver can spread that material across many cells.</li>
+          <li><strong>Model setup</strong>
+            The blue grid is the whole design space. The striped face stays fixed. Orange arrows show which way the force acts. Drag the grid to rotate it.</li>
+          <li><strong>Submit an optimization</strong>
+            Each iteration is one step of the search for a stiffer layout. You can request a stop between steps. A finer grid costs more memory and time.</li>
+          <li><strong>Optimization result</strong>
+            Darker blue indicates denser material. Raise the density threshold to hide less dense cells. This leaves the saved design and its compliance unchanged.</li>
+          <li><strong>Check convergence</strong>
+            Open a completed run to check whether the layout settled. “Not converged” means it may still change. At the step limit, use Increase limit to start a separate run.</li>
+        </ol>
+        <p>Editing Problem inputs returns to the draft. Switch back to Optimization result to revisit your selection. Run info shows its saved inputs.</p>
+      </dialog>
+    </>
+  );
+}
 
-      <footer>
-        <span>TopoLab platform · post-P1</span>
-        <span>Submission · cancellation · convergence · physical density</span>
-      </footer>
+function resultCaption({ detail, selectedId, detailError }: Workspace) {
+  if (!selectedId) return "No run selected";
+  if (!detail) return detailError ? "Unavailable" : "Loading…";
+  if (detail.status === "succeeded") return `Saved target ${targetPercent(detail.problem.optimization.volume_fraction)}`;
+  if (detail.status === "running" && !detail.cancel_requested) return `Running · step ${detail.iteration}`;
+  return runState(detail).label;
+}
+
+function ViewTabs({ showModel, onSelect, draftLabel, runLabel }: {
+  showModel: boolean;
+  onSelect: (model: boolean) => void;
+  draftLabel: string;
+  runLabel: string;
+}) {
+  const model = useRef<HTMLButtonElement>(null);
+  const result = useRef<HTMLButtonElement>(null);
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const nextModel = event.key === "Home" || (event.key !== "End" && !showModel);
+    onSelect(nextModel);
+    (nextModel ? model : result).current?.focus();
+  }
+
+  return (
+    <div className="view-tabs" role="tablist" aria-label="Workspace view" onKeyDown={navigate}>
+      <button ref={model} id="model-tab" role="tab" type="button" aria-selected={showModel}
+        tabIndex={showModel ? 0 : -1} aria-controls="model-panel" aria-labelledby="model-label"
+        aria-describedby="model-caption" onClick={() => onSelect(true)}>
+        <span aria-hidden="true">1</span>
+        <span><strong id="model-label">Model setup</strong><small aria-hidden="true" id="model-caption">{draftLabel}</small></span>
+      </button>
+      <button ref={result} id="result-tab" role="tab" type="button" aria-selected={!showModel}
+        tabIndex={showModel ? -1 : 0} aria-controls="result-panel" aria-labelledby="result-label"
+        aria-describedby="result-caption" onClick={() => onSelect(false)}>
+        <span aria-hidden="true">2</span>
+        <span><strong id="result-label">Optimization result</strong><small aria-hidden="true" id="result-caption">{runLabel}</small></span>
+      </button>
     </div>
   );
 }
 
-function RunDetail({
-  run,
-  isCancelling,
-  cancellationError,
-  onCancel,
-}: {
-  run: RunSnapshot;
-  isCancelling: boolean;
-  cancellationError: string | null;
-  onCancel: () => void;
-}) {
-  const result = run.result;
-  const lastIteration = result?.history.at(-1);
-  const isActive = run.status === "queued" || run.status === "running";
+function historyLoad(load: SavedLoad) {
+  if (load.kind === "multiple") return `${load.count} loads`;
+  const force = load.kind === "point" ? load.magnitude : load.total;
+  const label = force.toLocaleString("en-US", { maximumSignificantDigits: 15 }).replace("-", "−");
+  return `${load.kind === "point" ? "Point · " : ""}${label} N · ${directionName(load.direction)}`;
+}
 
+function History({ jobs, onSelect }: { jobs: Workspace; onSelect: (id: string) => void }) {
+  const { runs, cursor, loading, listError, selectedId } = jobs;
+  const active = runs.filter(isActive).length;
+  const finished = runs.filter((r) => r.status === "succeeded").length;
   return (
-    <div className="detail-content">
-      <div className="identity-block">
-        <span>Run identifier</span>
-        <code>{run.run_id}</code>
-      </div>
-
-      <dl className="detail-times">
-        <div>
-          <dt>Created</dt>
-          <dd>{formatTimestamp(run.created_at)}</dd>
-        </div>
-        <div>
-          <dt>Last update</dt>
-          <dd>{formatTimestamp(run.updated_at)}</dd>
-        </div>
-      </dl>
-
-      {isActive && (
-        <div className="cancellation-control">
-          <div>
-            <strong>
-              {run.cancel_requested
-                ? "Cancellation requested"
-                : "Stop this run"}
-            </strong>
-            <p>
-              {run.cancel_requested
-                ? "The active solve will stop after it reaches an iteration boundary."
-                : "The current solver iteration may finish before cancellation completes."}
-            </p>
+    <section className="card history" id="history" aria-labelledby="history-title">
+      <header className="panel-heading">
+        <h2 id="history-title"><Icon name="history" />Run history</h2>
+        <span className="count" title="Loaded runs">{runs.length}</span>
+        {runs.length > 0 && (
+          <div className="summary" aria-label="Loaded run totals">
+            <span>{active} active</span>
+            <span>{finished} completed</span>
+            <span>{runs.length - active - finished} cancelled or failed</span>
           </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isCancelling || run.cancel_requested}
-          >
-            {isCancelling
-              ? "Requesting cancellation…"
-              : run.cancel_requested
-                ? "Cancellation requested"
-                : "Cancel run"}
-          </button>
+        )}
+        <button className="link-button" type="button" onClick={() => void jobs.refresh()}
+          aria-label="Refresh runs" disabled={!!loading}>
+          <Icon name="refresh" size={15} />{loading === "refresh" ? "Refreshing" : "Refresh"}
+        </button>
+      </header>
+      {listError && <ErrorNotice title="Could not load runs" message={listError}
+        retry={() => void jobs.refresh()} />}
+      {loading === "initial" ? (
+        <p className="loading" role="status">Loading runs…</p>
+      ) : !runs.length && !listError ? (
+        <div className="empty-history">
+          <span><Icon name="history" size={23} /></span>
+          <div><h3>No runs yet</h3><p>Submit an optimization to see its progress and results here.</p></div>
         </div>
-      )}
-
-      {cancellationError && isActive && (
-        <div className="cancellation-error" role="alert">
-          <strong>Could not cancel run</strong>
-          <p>{cancellationError}</p>
-        </div>
-      )}
-
-      {run.error && (
-        <div className="solver-error" role="alert">
-          <strong>Solver message</strong>
-          <p>{run.error}</p>
-        </div>
-      )}
-
-      {result ? (
+      ) : runs.length > 0 && (
         <>
-          <div className="result-grid">
-            <ResultMetric
-              label="Compliance"
-              value={formatScientific(result.compliance)}
-            />
-            <ResultMetric
-              label="Converged"
-              value={result.converged ? "Yes" : "No"}
-            />
-            <ResultMetric
-              label="Elements"
-              value={result.physical_density.length.toLocaleString()}
-            />
-            <ResultMetric
-              label="Iterations"
-              value={run.iteration.toLocaleString()}
-            />
-          </div>
-
-          <div className="state-card">
-            <div>
-              <span>Final state</span>
-              <strong>
-                {lastIteration
-                  ? `${(lastIteration.volume_fraction * 100).toFixed(2)}% volume`
-                  : "Result available"}
-              </strong>
+          <div className="run-list" aria-label="Newest runs first">
+            <div className="list-heading" aria-hidden="true">
+              <span>Status / Run ID</span><span>Saved setup</span><span>Steps</span><span>Updated</span>
             </div>
-            {lastIteration && (
-              <div>
-                <span>Density change</span>
-                <strong>{formatScientific(lastIteration.density_change)}</strong>
-              </div>
-            )}
+            {runs.map((run) => {
+              const setup = run.setup;
+              const target = setup && `${targetPercent(setup.target)} material`;
+              const inputs = setup && `${setup.mesh} · ${historyLoad(setup.load)}`;
+              const description = setup ? `${target}. ${inputs}. Limit ${setup.limit}.` : "Open for inputs.";
+              return (
+                <button type="button" className="run-row" key={run.run_id}
+                  aria-label={`Open run ${run.run_id}`} aria-pressed={run.run_id === selectedId}
+                  aria-description={`${runState(run, run.converged).label}. Iteration ${run.iteration}. Updated ${timestamp(run.updated_at)}. ${description}`}
+                  onClick={() => onSelect(run.run_id)}>
+                  <StatusBadge run={run} converged={run.converged} />
+                  <code title={run.run_id}>{shortId(run.run_id)}</code>
+                  <span className="history-model">{setup
+                    ? <><strong>{target}</strong><span>{inputs}</span></>
+                    : "Open for inputs"}</span>
+                  <span className="iterations"><small>Steps </small>{run.iteration.toLocaleString()}
+                    {setup && ` / ${setup.limit.toLocaleString()}`}</span>
+                  <time dateTime={run.updated_at}>{timestamp(run.updated_at)}</time>
+                  <Icon name="arrow" size={16} />
+                </button>
+              );
+            })}
+            {cursor && <button type="button" className="more link-button" disabled={!!loading}
+              onClick={() => void jobs.more()}>{loading === "more" ? "Loading…" : "Load more runs"}</button>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function RunDetail({ run, jobs, busy, visible, onSubmitProblem }: {
+  run: RunSnapshot;
+  jobs: Workspace;
+  busy: boolean;
+  visible: boolean;
+  onSubmitProblem: (problem: TopologyProblem) => Promise<RunSnapshot>;
+}) {
+  const { cancelling, cancellationError } = jobs;
+  const { result, status, problem } = run;
+  const last = result?.history.at(-1);
+  const change = last && densityReading(last.density_change, problem.optimization.convergence_tolerance);
+  const active = isActive(run);
+  const pending = active && run.cancel_requested;
+  return (
+    <>
+      <details className="run-info">
+        <summary>
+          <span className="identity"><code title={run.run_id}>{run.run_id}</code></span>
+          <span>Run info</span><Icon name="chevron" size={15} />
+        </summary>
+        <dl aria-label="Saved run inputs and timing">
+          <div><dt>Created</dt><dd>{timestamp(run.created_at)}</dd></div>
+          <div><dt>Last update</dt><dd>{timestamp(run.updated_at)}</dd></div>
+          <div><dt>Dimensions (m)</dt><dd>{problem.mesh.lengths.join(" × ")}</dd></div>
+          <div><dt>Mesh</dt><dd>{problem.mesh.element_counts.join(" × ")} elements</dd></div>
+          <div><dt>Volume target</dt><dd>{targetPercent(problem.optimization.volume_fraction, true)}</dd></div>
+          <div><dt>Iteration limit</dt><dd>{problem.optimization.max_iterations}</dd></div>
+          <div><dt>Support</dt><dd>{problem.supports.map((face) =>
+            `${face.axis.toUpperCase()} ${face.side} (${face.directions.map(directionName).join(", ")})`
+          ).join(" · ")}</dd></div>
+          <div><dt>Load</dt><dd>{problem.loads.map((load) =>
+            load.kind === "face"
+              ? `${load.total} N along ${directionName(load.direction)} on ${load.axis.toUpperCase()} ${load.side}`
+              : `${load.magnitude} N along ${directionName(load.direction)} at node ${load.node}`
+          ).join(" · ")}</dd></div>
+          <div><dt>Starting density</dt><dd>{problem.initial_density === null ? "Uniform" : "Supplied values"}</dd></div>
+          <div><dt>Solid modulus (Pa)</dt><dd>{problem.material.solid_modulus}</dd></div>
+          <div><dt>Minimum modulus (Pa)</dt><dd>{problem.material.minimum_modulus}</dd></div>
+          <div><dt>Poisson ratio</dt><dd>{problem.material.poisson_ratio}</dd></div>
+          <div><dt>Filter radius (m)</dt><dd>{problem.optimization.filter_radius}</dd></div>
+          <div><dt>Penalty</dt><dd>{problem.optimization.penalty}</dd></div>
+          <div><dt>Minimum density</dt><dd>{problem.optimization.minimum_density}</dd></div>
+          <div><dt>Move limit</dt><dd>{problem.optimization.move_limit}</dd></div>
+          <div><dt>Convergence tolerance</dt><dd>{problem.optimization.convergence_tolerance}</dd></div>
+        </dl>
+      </details>
+      {run.error && <ErrorNotice title="Solver message" message={run.error} />}
+      {status === "succeeded" && result ? (
+        <>
+          {result.converged === false && (
+            <IterationNotice run={run} busy={busy} onSubmitProblem={onSubmitProblem} />
+          )}
+          <DensityVisualization active={visible} density={result.physical_density} mesh={problem.mesh} />
+          <dl className="result-stats">
+            <div><dt>Compliance (N·m)</dt><dd>{formatNumber(result.compliance)}</dd></div>
+            <div><dt>Final material</dt>
+              <dd>{last ? `${(last.volume_fraction * 100).toFixed(2)}% volume` : "Unavailable"}</dd>
+            </div>
+            <div><dt>Iterations</dt><dd>{run.iteration.toLocaleString()}</dd></div>
+            <div><dt>Convergence</dt>
+              {typeof result.converged === "boolean"
+                ? <dd className={result.converged ? "positive" : "warning"}>{runState(run, result.converged).label}</dd>
+                : <dd>Unavailable</dd>}
+            </div>
+          </dl>
+          <p className="result-hint">
+            For the same beam, supports and load, lower compliance means a stiffer design.
+          </p>
+          <div className="curve-link">
+            <span>{change
+              ? `Density change ${change.value} · ${change.note}`
+              : "Density change unavailable"}</span>
+            <a className="link-button" href="#curves"><Icon name="chart" size={16} />View curves</a>
           </div>
         </>
       ) : (
-        <div className="pending-result">
-          <span className="pending-pulse" aria-hidden="true" />
-          <div>
-            <strong>{terminalWithoutResult(run.status)}</strong>
-            <p>Latest recorded iteration: {run.iteration.toLocaleString()}</p>
+        <div className="progress-stage">
+          <div className="progress-content">
+            <h3>{active ? pending ? "Stopping at an iteration boundary" : "Result pending"
+              : status === "failed" ? "Run failed without a result"
+              : status === "cancelled" ? "Run was cancelled" : "No result available"}</h3>
+            <p role="status">Iteration {run.iteration.toLocaleString()} of {problem.optimization.max_iterations.toLocaleString()} maximum</p>
+            {active && (
+              <>
+                <progress value={run.iteration} max={problem.optimization.max_iterations} aria-label="Iterations against limit" />
+                <p>{status === "queued" ? "Waiting for a solver to become available."
+                  : "The solver checks for cancellation between iterations."}</p>
+                <button className="secondary" type="button" disabled={cancelling || pending}
+                  onClick={() => void jobs.cancel()}>
+                  <Icon name="stop" size={13} />
+                  {cancelling ? "Requesting cancellation…" : pending ? "Cancellation requested" : "Cancel run"}
+                </button>
+                {cancellationError && <ErrorNotice title="Could not cancel run" message={cancellationError} />}
+              </>
+            )}
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
-function Metric({
-  label,
-  value,
-  tone = "neutral",
-}: {
-  label: string;
-  value: number;
-  tone?: "neutral" | "blue" | "green" | "red";
-}) {
-  return (
-    <div className={`metric metric-${tone}`}>
-      <span>{label}</span>
-      <strong>{value.toLocaleString()}</strong>
-    </div>
-  );
-}
-
-function ResultMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="result-metric">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: RunStatus }) {
-  return (
-    <span className={`status-badge status-${status}`}>
-      <span aria-hidden="true" />
-      {STATUS_LABELS[status]}
-    </span>
-  );
-}
-
-function ErrorNotice({
-  title,
-  message,
-  actionLabel,
-  onAction,
-}: {
-  title: string;
-  message: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}) {
-  return (
-    <div className="error-notice" role="alert">
-      <div>
-        <strong>{title}</strong>
-        <p>{message}</p>
-      </div>
-      {actionLabel && onAction && (
-        <button type="button" onClick={onAction}>
-          {actionLabel}
-        </button>
-      )}
-    </div>
-  );
-}
-
-function RunListSkeleton() {
-  return (
-    <div className="skeleton-list" aria-label="Loading run history">
-      {[0, 1, 2, 3].map((item) => (
-        <span key={item} />
-      ))}
-    </div>
-  );
-}
-
-function DetailSkeleton() {
-  return (
-    <div className="detail-skeleton" aria-label="Loading run detail">
-      <span />
-      <span />
-      <span />
-    </div>
-  );
-}
-
-function summarizeStatuses(runs: RunSummary[]) {
-  return runs.reduce(
-    (counts, run) => {
-      if (run.status === "queued" || run.status === "running") {
-        counts.active += 1;
-      } else if (run.status === "succeeded") {
-        counts.succeeded += 1;
-      } else {
-        counts.attention += 1;
-      }
-      return counts;
-    },
-    { active: 0, succeeded: 0, attention: 0 },
-  );
-}
-
-function shortId(runId: string) {
-  return runId.length > 12 ? `${runId.slice(0, 8)}…${runId.slice(-4)}` : runId;
-}
-
-function formatTimestamp(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZone: "UTC",
-    timeZoneName: "short",
-  }).format(new Date(value));
-}
-
-function formatScientific(value: number) {
-  if (value === 0) {
-    return "0";
+const labels = { queued: "Queued", running: "Running", succeeded: "Completed", cancelled: "Cancelled", failed: "Failed" };
+function runState(run: RunSummary, converged?: boolean | null) {
+  if (isActive(run) && run.cancel_requested) return { tone: "stopping", label: "Cancellation requested" };
+  if (run.status === "succeeded" && typeof converged === "boolean") {
+    return converged
+      ? { tone: "converged", label: "Converged" }
+      : { tone: "provisional", label: "Not converged" };
   }
+  return { tone: run.status, label: labels[run.status] };
+}
+
+function StatusBadge({ run, converged, detail }: {
+  run: RunSummary; converged?: boolean | null; detail?: boolean;
+}) {
+  const { tone, label } = runState(run, converged);
+  const inspected = run.status === "succeeded" && typeof converged === "boolean";
+  return <span className={`status ${tone}`} role={detail ? "status" : undefined}
+    title={!detail && tone === "succeeded" ? "Open this run to check convergence" : undefined}>
+    {detail && inspected ? `Completed · ${label}` : label}
+  </span>;
+}
+
+function ErrorNotice({ title, message, retry }: { title: string; message: string; retry?: () => void }) {
+  return (
+    <div className="notice" role="alert">
+      <div><strong>{title}</strong><p>{message}</p></div>
+      {retry && <button type="button" className="secondary" onClick={retry}>Try again</button>}
+    </div>
+  );
+}
+
+function directionName(direction: Direction) {
+  return typeof direction === "number" ? "XYZ"[direction] : direction.toUpperCase();
+}
+
+function shortId(id: string) {
+  return id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
+}
+
+const dateFormatter = new Intl.DateTimeFormat("en", {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  hourCycle: "h23", timeZone: "UTC", timeZoneName: "short",
+});
+
+function timestamp(value: string) {
+  return dateFormatter.format(new Date(value));
+}
+
+function formatNumber(value: number) {
+  if (value === 0) return "0";
   if (Math.abs(value) >= 0.01 && Math.abs(value) < 10_000) {
-    return value.toLocaleString(undefined, { maximumSignificantDigits: 6 });
+    return value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
   }
   return value.toExponential(3);
-}
-
-function terminalWithoutResult(status: RunStatus) {
-  if (status === "failed") {
-    return "Run failed without a result";
-  }
-  if (status === "cancelled") {
-    return "Run was cancelled";
-  }
-  return "Result pending";
-}
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unexpected request failure";
 }

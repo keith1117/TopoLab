@@ -1,5 +1,20 @@
 # Development history
 
+## 2026-12-29 UTC — Plan B workspace accepted
+
+The [workspace](frontend.md#inspect-a-beam-locally) separates the editable
+beam from saved results. It flags invalid inputs and large grids, keeps
+history and cancellation in sync, and distinguishes a finished calculation
+from a converged design. The density slider explains why hidden cells
+still count. The owner accepted the local workspace on 29 December.
+
+In the [beam checks](validation/portfolio_workspace.md#rotation-and-convergence-follow-up),
+the 30% case converged in 33 steps. The 20% and 40% cases reached the
+40-step limit without converging. With an 80-step limit they converged
+in 59 and 48 steps. The default remains 40. See the
+[browser checks](validation/portfolio_workspace.md#workspace-follow-up-checks)
+and [remaining work](project_status.md).
+
 ## 2026-12-16 UTC — Adopted Plan B for portfolio delivery
 
 The [delivery plan](planning/TopoLab_portfolio_delivery.md) and

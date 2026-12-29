@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { Config, Data, Layout } from "plotly.js-dist-min";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Config, Data, Layout, PlotlyHTMLElement } from "plotly.js-dist-min";
 
 import { buildDensitySurface } from "./densityMesh";
 import type { MeshDefinition } from "./types";
@@ -7,21 +7,28 @@ import type { MeshDefinition } from "./types";
 const DEFAULT_THRESHOLD = 0.3;
 
 interface DensityVisualizationProps {
+  active: boolean;
   density: readonly number[];
   mesh: MeshDefinition;
 }
 
 export function DensityVisualization({
+  active,
   density,
   mesh,
 }: DensityVisualizationProps) {
   const graphRef = useRef<HTMLDivElement>(null);
+  const plotted = useRef<PlotlyHTMLElement | null>(null);
+  const lastCamera = useRef<NonNullable<Layout["scene"]>["camera"]>(undefined);
+  const plotly = useRef<typeof import("plotly.js-gl3d-dist-min").default | null>(null);
+  const [compact, setCompact] = useState(false);
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const [renderState, setRenderState] = useState<"idle" | "loading" | "ready">(
     "idle",
   );
   const [renderError, setRenderError] = useState<string | null>(null);
   const surfaceResult = useMemo(() => {
+    if (!active) return { error: null, surface: null };
     try {
       return {
         error: null,
@@ -38,35 +45,62 @@ export function DensityVisualization({
         surface: null,
       };
     }
-  }, [density, mesh.element_counts, mesh.lengths, threshold]);
+  }, [active, density, mesh.element_counts, mesh.lengths, threshold]);
+
+  const visible = !!surfaceResult.surface?.visibleElements && renderError === null;
+
+  // A tab switch releases WebGL. The selected run owns its camera and threshold
+  // until a different record replaces it.
+  useLayoutEffect(() => {
+    const graph = graphRef.current;
+    if (!graph || !visible) return;
+    const resize = () => {
+      if (graph.clientWidth) setCompact(graph.clientWidth < 520);
+    };
+    resize();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    observer?.observe(graph);
+    const lost = () => setRenderError("The browser lost its WebGL connection.");
+    graph.addEventListener("webglcontextlost", lost, true);
+    return () => {
+      graph.removeEventListener("webglcontextlost", lost, true);
+      observer?.disconnect();
+      lastCamera.current = plotted.current?.layout.scene?.camera ?? lastCamera.current;
+      plotly.current?.purge(graph);
+      plotted.current = null;
+    };
+  }, [visible]);
 
   useEffect(() => {
     const graph = graphRef.current;
     const surface = surfaceResult.surface;
-    if (!graph || !surface || surface.visibleElements === 0) {
+    if (!graph || !surface || !visible) {
       setRenderState("idle");
       return;
     }
 
     let disposed = false;
-    let plotly: typeof import("plotly.js-gl3d-dist-min").default | null = null;
     setRenderState("loading");
-    setRenderError(null);
 
     void import("plotly.js-gl3d-dist-min")
       .then(async (module) => {
-        plotly = module.default;
-        await plotly.react(
+        if (disposed) return;
+        plotly.current = module.default;
+        const layout = plotLayout(compact, mesh.lengths);
+        const camera = plotted.current?.layout.scene?.camera ?? lastCamera.current;
+        if (camera && layout.scene) layout.scene.camera = camera;
+        const rendered = await module.default.react(
           graph,
-          [meshTrace(surface)],
-          plotLayout(),
+          [meshTrace(surface, compact)],
+          layout,
           plotConfig(),
         );
-        if (disposed) {
-          plotly.purge(graph);
-          return;
+        if (!disposed) {
+          // The GL3D distribution can resolve with a placeholder instead of rejecting.
+          if (graph.querySelector(".no-webgl")) throw new Error("This browser could not start WebGL.");
+          plotted.current = rendered;
+          setRenderState("ready");
         }
-        setRenderState("ready");
       })
       .catch((error: unknown) => {
         if (!disposed) {
@@ -77,9 +111,8 @@ export function DensityVisualization({
 
     return () => {
       disposed = true;
-      plotly?.purge(graph);
     };
-  }, [surfaceResult.surface]);
+  }, [surfaceResult.surface, compact, mesh.lengths, visible]);
 
   if (surfaceResult.error) {
     return (
@@ -95,25 +128,39 @@ export function DensityVisualization({
     return null;
   }
 
+  if (renderError !== null) {
+    return (
+      <div className="density-fallback" role="alert">
+        <strong>3D view unavailable</strong>
+        <p>Your results and curves are still available. Retry here or use a browser with WebGL enabled.</p>
+        <button type="button" className="secondary" onClick={() => setRenderError(null)}>Retry 3D view</button>
+        <details><summary>Technical details</summary><p>{renderError}</p></details>
+      </div>
+    );
+  }
+
   return (
     <div className="density-visualization">
       <div className="density-toolbar">
         <label htmlFor="density-threshold">
           <span>
             Density threshold
-            <small>Hide elements below this physical density.</small>
+            <small>Hidden cells still count in the calculation.</small>
           </span>
           <output htmlFor="density-threshold">ρ ≥ {threshold.toFixed(2)}</output>
         </label>
         <input
           id="density-threshold"
+          aria-describedby="density-help"
           type="range"
           min="0"
           max="1"
           step="0.05"
           value={threshold}
+          style={{ backgroundSize: `${threshold * 100}% 100%` }}
           onChange={(event) => setThreshold(Number(event.target.value))}
         />
+        <span id="density-help" className="sr-only">Hides cells below this density without changing the saved result.</span>
         <div className="density-counts" aria-live="polite">
           <strong>{surface.visibleElements.toLocaleString()}</strong>
           <span>of {surface.totalElements.toLocaleString()} elements shown</span>
@@ -139,23 +186,16 @@ export function DensityVisualization({
               Preparing 3D field…
             </div>
           )}
-          {renderError && (
-            <div className="density-render-error" role="alert">
-              Could not render the 3D field: {renderError}
-            </div>
-          )}
         </div>
       )}
-      {surface.visibleElements > 0 && (
-        <p className="density-note">
-          Final filtered physical density · drag to rotate · scroll to zoom
-        </p>
-      )}
+      <p className="density-note">
+        {surface.visibleElements > 0 && renderState === "ready" && "Drag to rotate · Scroll or pinch to zoom"}
+      </p>
     </div>
   );
 }
 
-function meshTrace(surface: ReturnType<typeof buildDensitySurface>): Data {
+function meshTrace(surface: ReturnType<typeof buildDensitySurface>, compact: boolean): Data {
   return {
     type: "mesh3d",
     x: surface.x,
@@ -175,48 +215,57 @@ function meshTrace(surface: ReturnType<typeof buildDensitySurface>): Data {
       [1, "#102d62"],
     ],
     flatshading: true,
-    opacity: 0.98,
+    // Density is encoded in colour. A translucent mesh can show rear faces through solid cells.
+    opacity: 1,
     showscale: true,
     hovertemplate:
       "x %{x:.3g}<br>y %{y:.3g}<br>z %{z:.3g}<br>ρ %{intensity:.3f}<extra></extra>",
     colorbar: {
-      title: { text: "Density ρ", font: { color: "#33425a", size: 11 } },
-      thickness: 12,
+      title: { text: compact ? "ρ" : "Density ρ", font: { color: "#33425a", size: 11 } },
+      thickness: compact ? 9 : 12,
+      xpad: compact ? 3 : 10,
       len: 0.68,
       outlinewidth: 0,
       tickfont: { color: "#5f6f84", size: 10 },
     },
     lighting: {
-      ambient: 0.62,
+      ambient: 0.48,
       diffuse: 0.72,
-      fresnel: 0.08,
-      roughness: 0.82,
-      specular: 0.12,
+      fresnel: 0.035,
+      roughness: 0.88,
+      specular: 0.07,
     },
-    lightposition: { x: 120, y: 180, z: 220 },
+    lightposition: { x: -380, y: 600, z: -1 },
   };
 }
 
-function plotLayout(): Partial<Layout> {
+function plotLayout(compact: boolean, lengths: MeshDefinition["lengths"]): Partial<Layout> {
   const axis = {
     backgroundcolor: "rgba(0, 0, 0, 0)",
     color: "#718096",
     gridcolor: "#d9e0e8",
     showbackground: false,
+    showticklabels: !compact,
+    nticks: 4,
+    tickfont: { size: 11 },
     zerolinecolor: "#c5ceda",
   } as const;
   return {
     autosize: true,
-    margin: { t: 16, r: 22, b: 12, l: 22 },
+    margin: { t: 16, r: 16, b: 22, l: 12 },
     paper_bgcolor: "rgba(0, 0, 0, 0)",
     plot_bgcolor: "rgba(0, 0, 0, 0)",
     font: { family: "system-ui, sans-serif", color: "#33425a" },
     scene: {
       aspectmode: "data",
-      camera: { eye: { x: 1.55, y: 1.55, z: 1.18 } },
-      xaxis: { ...axis, title: { text: "x" } },
-      yaxis: { ...axis, title: { text: "y" } },
-      zaxis: { ...axis, title: { text: "z" } },
+      camera: {
+        eye: { x: 1.1, y: 0.74, z: 1.78 },
+        up: { x: 0, y: 1, z: 0 },
+        projection: { type: "orthographic" },
+      },
+      xaxis: { ...axis, title: { text: "x" }, range: [0, lengths[0]] },
+      yaxis: { ...axis, title: { text: "y" }, range: [0, lengths[1]] },
+      zaxis: { ...axis, title: { text: "z" }, range: [0, lengths[2]] },
     },
     showlegend: false,
     uirevision: "topolab-density-camera",

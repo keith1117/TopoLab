@@ -1,7 +1,65 @@
 # Frontend optimization workspace
 
-Status: **stable in v1.0.0 for problem submission, run cancellation, run history,
-convergence, and final 3D physical-density visualization**.
+The [v1.0.0 release](validation/v1_release_validation.md) includes the
+local run workflow. This guide describes the [Plan B workspace](validation/portfolio_workspace.md)
+for the same API.
+
+## Inspect a beam locally
+
+Start the [local stack](getting_started.md#local-api-and-frontend-stack)
+and open <http://127.0.0.1:8080>. For a development session, start the
+two processes under [local development](#local-development) and open the
+Vite address instead.
+
+1. In **Problem inputs**, enter the material budget as a fraction or a
+   percentage. For example, 0.305 and 30.5% specify the same target.
+   The slider mirrors it. Set lengths in metres and element counts under
+   **Geometry & mesh**. Expand **Supports & load**, **Material** or
+   **Solver settings** for other inputs. **Reset** restores all defaults.
+   Submitting an invalid form brings the field and its explanation into view.
+2. **Model setup** shows the full space available to the draft. The blue
+   grid stays the same shape when only the material budget changes.
+   The striped face is fixed and orange arrows indicate
+   the direction of the signed face load. The arrows are schematic. Drag
+   to rotate or select a view. The grid drawing skips lines above 80 cells
+   on an axis and labels that simplification. The submitted counts stay exact.
+3. Choose **Submit optimization** to open **Optimization result**. The tab
+   reports the job state even if you return to **Model setup**. A cancellation
+   request remains pending until the server reports an outcome. Open
+   **Run history** to revisit a saved result. **Run info** shows the
+   recorded inputs. The editable form remains a separate draft.
+4. Open a grey **Completed** entry to check convergence. The history list
+   initially shows **Open for inputs**. After submission or inspection
+   it shows the target, mesh, load and step limit. A saved verdict gives
+   **Converged** or **Not converged**. **Refresh** and **Load more runs**
+   preserve checked labels for the same record version. Reloading the
+   browser page clears them. **Saved target** identifies the selected run’s
+   material allowance. **Draft target** identifies the editable value.
+   Editing the form returns to **Model setup**. Switching tabs never submits
+   a job. With no selection, the result tab links to existing history when
+   available and offers a way back to the inputs.
+5. Drag the opaque **3D density** result to rotate it. Colour indicates
+   physical density and lighting helps distinguish faces. Hover for a
+   value. **Density threshold** hides cells below the selected value
+   without changing the calculation. If gaps appear, move the slider left
+   to bring lower-density cells back into view. **View curves** opens the
+   recorded steps. For the same beam, supports and load, lower compliance means a
+   stiffer design. The compliance change starts at the first recorded update.
+6. When an unconverged result reaches the iteration limit, choose
+   **Increase limit** and enter a higher total number of steps. Only
+   **Start new run** submits it. The new run starts from the saved problem’s
+   original starting density and changes only the limit. The original run
+   and current form stay intact. More steps may still end without convergence.
+
+Switch with the two tabs or use Left, Right, Home and End while a tab has
+focus. Opening a run moves focus to **Optimization result**. Tab then
+reaches **Run info**. Returning to the same selected, complete result
+through either its tab or its history row restores the camera and threshold.
+A different run starts with the default view and threshold of 0.30.
+On narrow screens use **Inputs** to reach the form and **Viewer** to reach
+both tabs. **History** and **Curves** link to the list and available plots.
+The development API below keeps runs in memory. Use the
+[local stack](getting_started.md#local-api-and-frontend-stack) for persistence.
 
 ## Scope
 
@@ -39,9 +97,19 @@ face, one equal-node face resultant, and all current SIMP controls. The signed l
 value carries direction; the axis selector never encodes sign.
 
 The browser rejects non-finite values, invalid integer counts, invalid material and
-density bounds, and zero loads before requesting the API. The API remains the source
-of truth, and structured FastAPI validation locations are rendered as readable field
-paths. A successful `202` response is placed at the top of the loaded history and
+density bounds, and zero loads before requesting the API. With one fully fixed
+face, putting the entire load on that exact face leaves no load free to move.
+The form directs the user to another face. Two different faces may share an edge.
+
+Above 7,290 elements, the largest mesh in the [local benchmark](getting_started.md),
+both submission paths ask for confirmation. The estimate covers only the two
+64-bit indices and one 64-bit value for each of 24 × 24 matrix entries per
+element. The solve needs additional memory. This warning does not measure
+free RAM or establish a safe limit. **Use 8 × 4 × 3** resets only the draft
+mesh. Trying a different mesh or reopening the restart dialog clears consent.
+
+The API remains authoritative. Structured validation errors point to known
+fields. A successful `202` response is placed at the top of the loaded history and
 selected without a redundant detail request. While that selection is `queued` or
 `running`, the client polls its detail every 500 ms and stops on a terminal state.
 
@@ -58,7 +126,10 @@ with cancellation requested because the numerical core observes its cooperative
 token between iterations. In that case polling continues until the API reports a
 terminal state. A request failure is shown next to the control and leaves the action
 available for retry. Switching selections cannot allow a late cancellation response
-to replace another run's detail.
+to replace another run's detail. The client retains the newest confirmed
+progress even when a refresh moves the selected row to a different page.
+A newly terminal summary disables cancellation and prompts a fresh detail
+read. A conflict response alone does not establish how a run ended.
 
 ## Convergence visualization contract
 
@@ -77,9 +148,12 @@ trend. Exact values remain available on hover. Summary cards report the recorded
 state count, first-to-final compliance change, final volume, and final density
 change. A result with no history renders an explicit empty state.
 
-Plotly's basic 2D distribution is loaded only when a non-empty successful history is
-selected. It remains separate from the lazily loaded GL3D distribution, so neither
-visualization runtime is part of the initial application bundle.
+Near a tolerance boundary the summary retains enough digits to preserve the
+comparison. The verdict always comes from the saved result. The summary is
+available immediately. For a non-empty history the separate 2D Plotly bundle
+loads when the curves section enters view, including via **View curves**.
+Browsers without IntersectionObserver load it on selection. The initial
+bundle contains neither plotting runtime.
 
 ## Density visualization contract
 
@@ -100,6 +174,8 @@ between adjacent visible cells are removed. The color scale remains fixed to
 Plotly's GL3D-only distribution is loaded only after a successful result is selected.
 This keeps the run-history entry bundle independent from the larger WebGL
 visualization chunk and avoids shipping unrelated 2D trace implementations.
+If WebGL fails or its context is lost, **Retry 3D view** redraws the saved
+field without starting a job. The metrics and curves remain accessible.
 
 ## Local development
 

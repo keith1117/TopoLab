@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConvergenceVisualization } from "./ConvergenceVisualization";
@@ -77,6 +77,38 @@ describe("ConvergenceVisualization", () => {
       modeBarButtonsToRemove: ["sendChartToCloud", "select2d", "lasso2d"],
       toImageButtonOptions: { filename: "topolab-convergence" },
     });
+  });
+
+  it("waits for a visible chart and stops observing when the user leaves", async () => {
+    let visible!: (show: boolean) => void;
+    const disconnect = vi.fn();
+    const observe = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        visible = (show) => callback([{ isIntersecting: show }]);
+      }
+      observe = observe;
+      disconnect = disconnect;
+    });
+    try {
+      const chart = () => render(<ConvergenceVisualization history={history()}
+        targetVolumeFraction={0.4} convergenceTolerance={0.01} />);
+      const first = chart();
+      expect(observe).toHaveBeenCalledOnce();
+      visible(false);
+      expect(plotlyMocks.react).not.toHaveBeenCalled();
+      first.unmount();
+      expect(disconnect).toHaveBeenCalledOnce();
+      visible(true);
+      expect(plotlyMocks.react).not.toHaveBeenCalled();
+      const second = chart();
+      await act(async () => { visible(true); visible(true); });
+      await waitFor(() => expect(plotlyMocks.react).toHaveBeenCalledOnce());
+      second.unmount();
+      expect(plotlyMocks.purge).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("shows an explicit empty state without rendering Plotly", () => {
