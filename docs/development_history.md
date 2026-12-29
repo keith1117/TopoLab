@@ -1,5 +1,21 @@
 # Development history
 
+## 2026-12-29 UTC — Compare two saved runs
+
+The [comparison](frontend.md#compare-two-saved-runs) opens two saved
+records from history. It shows changed inputs, linked 3D views and the
+measurements behind the comparison. The most recent pair can be reopened
+in order. Each run remains available separately.
+
+[Local checks](validation/portfolio_comparison.md) covered the material
+trade-off, a change of force direction, an unconverged run, incomplete
+records and display recovery. Review caught conflicting results and
+a repeated link that could preserve an edited pair. The picker now
+identifies setups on request. [Release checks](validation/portfolio_comparison.md#release-checks)
+covered delayed responses, damaged history, cross-tab shortcuts and
+conflicting terminal records. See the [delivery checklist](project_status.md)
+for the next step.
+
 ## 2026-12-29 UTC — Three editable beam examples
 
 The [example selector](frontend.md#try-the-three-beam-examples) shows

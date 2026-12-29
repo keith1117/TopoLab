@@ -1,4 +1,6 @@
 const paths = {
+  swap: "M3 7h18m-4-4 4 4-4 4m4 6H3m4-4-4 4 4 4",
+  compare: "M3 4h7v16H3zM14 4h7v16h-7z",
   setup: "M3 7h5m4 0h9M3 17h9m4 0h5M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm4 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
   reset: "M3 10a9 9 0 1 1 2 8M3 4v6h6",
   cube: "m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10",

@@ -7,6 +7,7 @@
 - [Plan B acceptance criteria](../planning/TopoLab_portfolio_delivery.md) and [current delivery checklist](../project_status.md)
 - [Plan B workspace checks](portfolio_workspace.md) and [follow-up checks](portfolio_workspace.md#workspace-follow-up-checks) · [Density threshold hint](portfolio_workspace.md#density-threshold-hint)
 - [Three editable beam examples](portfolio_examples.md) · [Saved results](portfolio_examples.md#saved-results) · [Browser checks](portfolio_examples.md#browser-checks) · [Release checks](portfolio_examples.md#release-checks)
+- [Compare two saved runs](portfolio_comparison.md) · [Saved results](portfolio_comparison.md#saved-results) · [Browser checks](portfolio_comparison.md#browser-checks) · [Release checks](portfolio_comparison.md#release-checks) · [Software checks and limits](portfolio_comparison.md#software-checks-and-limits)
 
 The research track is paused. Historical results keep their original scope.
 Plan B requires evidence for its own deliverables.

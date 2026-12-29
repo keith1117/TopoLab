@@ -267,8 +267,7 @@ describe("App", () => {
 
   it("recognizes inspected example inputs and keeps a different draft separate from the saved result", async () => {
     const row = summary("sideways");
-    const saved = snapshot(row);
-    saved.problem = defaultProblem();
+    const saved = beamSnapshot(row, 0.3);
     saved.problem.loads[0].direction = "z";
     saved.problem.optimization.max_iterations = 80;
     listRunsMock.mockResolvedValue({ items: [row], next_cursor: null });
@@ -300,9 +299,7 @@ describe("App", () => {
   it("shows only inspected setup labels and restores checked rows across cursor refreshes", async () => {
     const first = { items: [summary("one")], next_cursor: "next" };
     const last = { items: [summary("two")], next_cursor: null };
-    const saved = snapshot(summary("two"));
-    saved.problem = defaultProblem();
-    saved.problem.optimization.volume_fraction = 0.2;
+    const saved = beamSnapshot(summary("two"), 0.2);
     listRunsMock.mockResolvedValueOnce(first).mockResolvedValueOnce(last)
       .mockResolvedValueOnce(first).mockResolvedValueOnce(last);
     getRunMock.mockResolvedValue(saved);
@@ -619,6 +616,9 @@ describe("App", () => {
     expect(model).toHaveAccessibleDescription("Draft target 30%");
     expect(result).toHaveAccessibleDescription("Saved target 20%");
     const threshold = () => screen.getByRole("slider", { name: /Density threshold/ });
+    // The numeric summary can appear before the asynchronous first draw.
+    await screen.findByText(/Drag to rotate · Scroll or pinch/);
+    expect(plotlyMocks.densityReact).toHaveBeenCalledOnce();
     fireEvent.change(threshold(), { target: { value: "0.4" } });
     await waitFor(() => expect(plotlyMocks.densityReact).toHaveBeenCalledTimes(2));
     fireEvent.change(screen.getByLabelText("Volume fraction"), { target: { value: "0.4" } });
@@ -1252,6 +1252,15 @@ function summary(runId: string): RunSummary {
   };
 }
 
+function beamSnapshot(run: RunSummary, target: number) {
+  const problem = defaultProblem();
+  problem.optimization.volume_fraction = target;
+  const [x, y, z] = problem.mesh.element_counts;
+  const saved = snapshot(run, Array(x * y * z).fill(target), [x, y, z]);
+  saved.problem = problem;
+  return saved;
+}
+
 function snapshot(
   run: RunSummary,
   density: number[] = [0.5],
@@ -1277,7 +1286,7 @@ function snapshot(
         {
           iteration: 7,
           compliance: 42.125,
-          volume_fraction: 0.5,
+          volume_fraction: density.reduce((sum, value) => sum + value, 0) / density.length,
           density_change: 0.0025,
           design_density: density,
           physical_density: density,

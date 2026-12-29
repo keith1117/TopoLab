@@ -1,31 +1,41 @@
 # Current project status
 
-**29 December 2026 UTC · Three editable examples passed local acceptance.**
-[Try the examples](frontend.md#try-the-three-beam-examples) in the
-[Plan B workspace](planning/TopoLab_portfolio_delivery.md). With a common
-80-step limit, the reference, higher-budget and side-load runs converged
-in 33, 48 and 32 steps. The ordinary form still defaults to 40.
+**29 December 2026 UTC · Side-by-side comparison passed local acceptance.**
+[Compare the beams](frontend.md#compare-two-saved-runs) in the
+[Plan B workspace](planning/TopoLab_portfolio_delivery.md). Under the same
+load, the 40% example had 59.6% lower compliance than the 30% reference.
+The side load changed the layout at the same budget. Both comparisons
+use the stored results and can be reopened from history.
 
-**Next, on request after protected publication,** compare two distinct
-saved runs. Use the reference and higher-budget pair to compare stiffness.
-Use the side load to show how the layout changes. Check the four CI jobs
-on both the pull request and the exact merged revision for each delivery.
+**Next, on request after protected publication,** verify the local start,
+full walkthrough and retained history after restart from a clean checkout.
+Windows remains untested and requires separate agreement for access.
+Check the four CI jobs on the pull request and the exact merged revision.
+The [examples merge](https://github.com/keith1117/TopoLab/commit/0b682c34b6b8bd1b0ed33cae3cf26b1a21eeafa8)
+passed both sets of checks.
 
 | Deliverable | Status | Evidence or outstanding work |
 |---|---|---|
 | Workspace | Accepted and merged in [#300](https://github.com/keith1117/TopoLab/pull/300) | [Beam results](validation/portfolio_workspace.md#check-the-public-beam) · [Browser checks](validation/portfolio_workspace.md#workspace-follow-up-checks) · [Threshold hint](validation/portfolio_workspace.md#density-threshold-hint) · [Software checks](validation/portfolio_workspace.md#local-acceptance) |
-| Examples | Passed local acceptance | [Three converged runs](validation/portfolio_examples.md#saved-results) · [Browser checks](validation/portfolio_examples.md#browser-checks) · [Release checks](validation/portfolio_examples.md#release-checks) · [Software checks](validation/portfolio_examples.md#software-checks-and-limits) |
-| Comparison | Pending | Show what changed between two saved runs and handle incomplete results |
+| Examples | Accepted and merged in [#301](https://github.com/keith1117/TopoLab/pull/301) | [Three converged runs](validation/portfolio_examples.md#saved-results) · [Browser checks](validation/portfolio_examples.md#browser-checks) · [Release checks](validation/portfolio_examples.md#release-checks) · [Software checks](validation/portfolio_examples.md#software-checks-and-limits) |
+| Comparison | Passed local acceptance | [Saved results](validation/portfolio_comparison.md#saved-results) · [Browser checks](validation/portfolio_comparison.md#browser-checks) · [Release checks](validation/portfolio_comparison.md#release-checks) · [Software checks and limits](validation/portfolio_comparison.md#software-checks-and-limits) |
 | Reproduction | Pending | Verify a clean start and saved history after restart. Windows remains untested. |
 | Presentation | Pending | Update the guide and demo, explain decisions and limits, and verify the delivered revision |
 
-**Time recorded — 10.23 hours** through 17:02:27 UTC on 29 December 2026.
-The workspace including publication took 6.84 hours. Examples account
-for 3.39 hours through this checkpoint, including implementation, review,
-verification and attended waits. Count subsequent publication time in
-the handoff. Review scope at 20 hours. Stop at 30 hours or after two
-ineffective attempts on the same blocker. The full portfolio still requires
-all five items and the final checks. No version number changes.
+**Time recorded — 14.95 hours** through 22:39:19 UTC on 29 December 2026.
+The workspace and examples took 6.84 and 4.88 hours respectively,
+including publication. Comparison work accounts for 3.23 hours through
+this checkpoint. Totals use elapsed seconds, including implementation,
+review, checks and attended waits. The local handoff records subsequent
+publication time. Review scope at 20 hours. Stop at 30 hours or after two
+ineffective attempts on one blocker. The portfolio still needs all five
+deliverables and the final checks.
+
+**Research remains paused.** [E3](validation/p17_y_midplane_exposed18_e3_result.md)
+is the last formal panel. Fixed P/17 did not establish reliable end-to-end
+acceleration. [E7](validation/p17_observer_e7_result.md) stopped at host
+admission. The original failures, costs, unknowns, sealed records, leases
+and closed accounts stand. Uniform initialization remains the default.
 
 <details>
 <summary>Planning note from 16 December 2026 (superseded)</summary>
