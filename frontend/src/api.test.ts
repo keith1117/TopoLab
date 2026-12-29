@@ -30,6 +30,41 @@ describe("API client", () => {
     });
   });
 
+  it.each([
+    ["lost connection", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["incomplete receipt", () => Promise.resolve(new Response("{", { status: 202 }))],
+  ] as const)("asks for a history check after a %s without retrying the submission", async (_, reply) => {
+    const fetchMock = vi.fn(reply);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createRun(sampleProblem())).rejects.toThrow("Refresh run history before retrying");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it.each([502, 504])("keeps HTTP %i visible and warns that the job may already exist", async (status) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("<html>Gateway error</html>", { status }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createRun(sampleProblem())).rejects.toMatchObject({
+      status,
+      message: `HTTP ${status}. Submission unconfirmed. Refresh run history before retrying.`,
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("preserves a rejected submission's field and reason", async () => {
+    const location = ["body", "loads", 0, "face", "total"];
+    const response = new Response(JSON.stringify({
+      detail: [{ loc: location, msg: "Choose a nonzero force" }],
+    }), { status: 422 });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+
+    await expect(createRun(sampleProblem())).rejects.toMatchObject({
+      message: "loads → 0 → face → total: Choose a nonzero force",
+      status: 422, location,
+    });
+  });
+
   it("posts a cancellation request for an encoded run identifier", async () => {
     const cancelled = {
       ...sampleSnapshot(sampleProblem()),

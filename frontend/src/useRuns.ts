@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cancelRun, getRun, listRuns } from "./api";
+import { matchingExample } from "./exampleProblems";
 import type { RunSnapshot, RunSummary, TopologyProblem } from "./types";
 
 export function isActive(run: RunSummary) {
@@ -16,6 +17,7 @@ export type SavedLoad = TopologyProblem["loads"][number] | { kind: "multiple"; c
 type HistoryRow = RunSummary & {
   converged?: boolean | null;
   setup?: {
+    example?: string;
     target: number;
     limit: number;
     mesh: string;
@@ -28,6 +30,7 @@ function summary(run: RunSnapshot): HistoryRow {
   return {
     ...entry, converged: result?.converged ?? null,
     setup: {
+      example: matchingExample(run.problem),
       target: optimization.volume_fraction, limit: optimization.max_iterations,
       mesh: mesh.element_counts.join(" × "),
       load: loads.length === 1 ? loads[0] : { kind: "multiple", count: loads.length },

@@ -1,5 +1,24 @@
 # Development history
 
+## 2026-12-29 UTC — Three editable beam examples
+
+The [example selector](frontend.md#try-the-three-beam-examples) shows
+the changes to the draft before loading it. Saved inputs identify exact
+matches. Each example uses the ordinary submission path with a common
+80-step limit. The standard form still allows 40 steps by default.
+
+The [three local runs](validation/portfolio_examples.md#saved-results)
+converged in 33, 48 and 32 steps. At the same downward load, raising the
+budget from 30% to 40% lowered compliance by 59.6%. Turning the load
+sideways at 30% changed the layout.
+
+[Acceptance checks](validation/portfolio_examples.md#release-checks)
+covered quick taps, keyboard navigation and reloading an example on a
+small screen. The tabs distinguish different force directions at the same
+budget. If a submission loses its response, the workspace directs users to
+check history before retrying. The [current checklist](project_status.md)
+tracks the separate two-run comparison.
+
 ## 2026-12-29 UTC — Plan B workspace accepted
 
 The [workspace](frontend.md#inspect-a-beam-locally) separates the editable

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cancelRun, createRun, getRun, listRuns } from "./api";
@@ -194,9 +194,6 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Open run huge" }));
     const open = await screen.findByRole("button", { name: "Increase limit" });
     const input = screen.getByLabelText("New iteration limit");
-    const dialog = input.closest("dialog")!;
-    dialog.showModal = () => dialog.setAttribute("open", "");
-    dialog.close = () => dialog.removeAttribute("open");
     fireEvent.click(open);
     const box = screen.getByRole("checkbox", { name: "Use this large mesh" });
     fireEvent.change(input, { target: { value: "80" } });
@@ -226,6 +223,78 @@ describe("App", () => {
     expect(screen.getByRole("slider", { name: /Density threshold/ })).toBeVisible();
     expect(getRunMock).toHaveBeenCalledOnce();
     expect(createRunMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["Load example", "Cancel", "Close examples"])(
+    "blocks a second click on Submit after %s without blocking the next intentional click",
+    async (action) => {
+      listRunsMock.mockResolvedValue({ items: [], next_cursor: null });
+      createRunMock.mockResolvedValue(pendingSnapshot("deliberate"));
+      render(<App />);
+      await screen.findByText("No runs yet");
+      fireEvent.click(screen.getByRole("button", { name: /Beam examples/ }), { detail: 1 });
+      fireEvent.click(screen.getByRole("radio", { name: "More material" }));
+      fireEvent.click(screen.getByRole("button", { name: action }), { detail: 1, clientX: 213, clientY: 497 });
+      const submit = screen.getByRole("button", { name: "Submit optimization" });
+      fireEvent.mouseDown(submit, { detail: 2 });
+      fireEvent.click(submit, { detail: 2 });
+      expect(createRunMock).not.toHaveBeenCalled();
+      fireEvent.click(submit, { detail: 1 });
+      await waitFor(() => expect(createRunMock).toHaveBeenCalledOnce());
+      expect(createRunMock.mock.calls[0][0].optimization.volume_fraction).toBe(action === "Load example" ? 0.4 : 0.3);
+    },
+  );
+
+  it.each(["keyboard", "later tap"])("allows a %s submission after ignoring a rapid tap at the picker", async (action) => {
+    listRunsMock.mockResolvedValue({ items: [], next_cursor: null });
+    createRunMock.mockResolvedValue(pendingSnapshot("keyboard"));
+    render(<App />);
+    await screen.findByText("No runs yet");
+    fireEvent.click(screen.getByRole("button", { name: /Beam examples/ }));
+    function tap(button: HTMLElement, timeStamp: number, x: number) {
+      const click = createEvent.click(button, { detail: 1, clientX: x, clientY: 497 });
+      Object.defineProperty(click, "timeStamp", { value: timeStamp });
+      fireEvent(button, click);
+    }
+    tap(screen.getByRole("button", { name: "Load example" }), 1000, 216);
+    const submit = screen.getByRole("button", { name: "Submit optimization" });
+    tap(submit, 1100, 218);
+    expect(createRunMock).not.toHaveBeenCalled();
+    if (action === "keyboard") fireEvent.click(submit, { detail: 0 });
+    else tap(submit, 1600, 218);
+    await waitFor(() => expect(createRunMock).toHaveBeenCalledOnce());
+  });
+
+  it("recognizes inspected example inputs and keeps a different draft separate from the saved result", async () => {
+    const row = summary("sideways");
+    const saved = snapshot(row);
+    saved.problem = defaultProblem();
+    saved.problem.loads[0].direction = "z";
+    saved.problem.optimization.max_iterations = 80;
+    listRunsMock.mockResolvedValue({ items: [row], next_cursor: null });
+    getRunMock.mockResolvedValue(saved);
+    render(<App />);
+    const button = await screen.findByRole("button", { name: "Open run sideways" });
+    expect(button).toHaveTextContent("Open for inputs");
+    expect(getRunMock).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await screen.findByText("42.125");
+    expect(button).toHaveAccessibleDescription(/Side load.*30%.*Z/);
+    const info = screen.getByText("Run info").closest("summary")!;
+    expect(info).toHaveTextContent(/Side load.*sideways/);
+    expect(screen.getByRole("tab", { name: "Model setup" })).toHaveAccessibleDescription(/Draft.*30%.*−Y/);
+    expect(screen.getByRole("tab", { name: "Optimization result" })).toHaveAccessibleDescription(/Saved.*30%.*−Z/);
+    fireEvent.click(screen.getByRole("button", { name: /Beam examples/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "More material" }));
+    fireEvent.click(screen.getByRole("button", { name: "Load example" }));
+    expect(screen.getByRole("tab", { name: "Model setup" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Draft target 40%")).toBeVisible();
+    expect(screen.getByText("Saved target 30%")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Optimization result" }));
+    expect(info).toHaveTextContent(/Side load.*sideways/);
+    expect(screen.getByLabelText("Load direction")).toHaveValue("y");
+    expect(createRunMock).not.toHaveBeenCalled();
+    expect(getRunMock).toHaveBeenCalledOnce();
   });
 
   it("shows only inspected setup labels and restores checked rows across cursor refreshes", async () => {
@@ -1168,9 +1237,6 @@ async function openLimitRun() {
   expect(screen.getByText("Saved target 40%")).toBeVisible();
   expect(screen.getByText("Density change 0.0445 · tolerance 0.01")).toBeVisible();
   expect(screen.getByLabelText("Volume fraction")).toHaveValue(0.3);
-  const dialog = screen.getByText("New iteration limit").closest("dialog")!;
-  dialog.showModal = () => dialog.setAttribute("open", "");
-  dialog.close = () => dialog.removeAttribute("open");
   return saved;
 }
 
