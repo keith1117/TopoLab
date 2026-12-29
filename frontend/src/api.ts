@@ -1,17 +1,38 @@
-import type { RunPage, RunSnapshot, TopologyProblem } from "./types";
+import { hasSavedInputs } from "./savedInputs";
+import type { RunPage, RunSnapshot, RunSummary, TopologyProblem } from "./types";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
-export async function listRuns(cursor?: string): Promise<RunPage> {
-  const query = new URLSearchParams({ limit: "10" });
-  if (cursor) {
-    query.set("cursor", cursor);
-  }
-  return requestJson<RunPage>(`/runs?${query.toString()}`);
+function validSummary(run: RunSummary) {
+  return typeof run?.run_id === "string" && run.run_id.trim().length > 0 &&
+    Number.isSafeInteger(run.iteration) && run.iteration >= 0 &&
+    ["queued", "running", "failed", "cancelled", "succeeded"].includes(run.status) &&
+    typeof run.cancel_requested === "boolean" && (run.error === null || typeof run.error === "string") &&
+    typeof run.updated_at === "string" && typeof run.created_at === "string" &&
+    Number.isFinite(Date.parse(run.updated_at)) && Number.isFinite(Date.parse(run.created_at));
 }
 
-export async function getRun(runId: string): Promise<RunSnapshot> {
-  return requestJson<RunSnapshot>(`/runs/${encodeURIComponent(runId)}`);
+export async function listRuns(cursor?: string): Promise<RunPage & { incomplete?: boolean }> {
+  const query = new URLSearchParams({ limit: "10" });
+  if (cursor) query.set("cursor", cursor);
+  const page = await requestJson<RunPage>(`/runs?${query.toString()}`);
+  if (!Array.isArray(page?.items) || (page.next_cursor !== null && typeof page.next_cursor !== "string")) {
+    throw new Error("The run history page is incomplete.");
+  }
+  // A damaged row must not hide unrelated saved runs or supply a cached verdict.
+  const items = page.items.filter(validSummary).map(({ run_id, status, iteration, cancel_requested, error, created_at, updated_at }) =>
+    ({ run_id, status, iteration, cancel_requested, error, created_at, updated_at }));
+  const incomplete = items.length !== page.items.length;
+  if (incomplete && !items.length && !page.next_cursor) throw new Error("The saved history entries could not be read.");
+  return { items, next_cursor: page.next_cursor, incomplete };
+}
+
+export async function getRun(runId: string, signal?: AbortSignal): Promise<RunSnapshot> {
+  const run = await requestJson<RunSnapshot>(`/runs/${encodeURIComponent(runId)}`, { signal });
+  if (run?.run_id !== runId) throw new Error("The response belongs to another run.");
+  if (!hasSavedInputs(run.problem)) throw new Error("The saved inputs are incomplete.");
+  if (!validSummary(run)) throw new Error("The saved run details are incomplete.");
+  return run;
 }
 
 export async function createRun(problem: TopologyProblem): Promise<RunSnapshot> {

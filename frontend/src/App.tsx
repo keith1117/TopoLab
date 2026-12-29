@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { createRun } from "./api";
+import { Comparison, useComparisonSelection, useLastComparison, type Selection } from "./Comparison";
 import { ConvergenceVisualization } from "./ConvergenceVisualization";
 import { DensityVisualization } from "./DensityVisualization";
 import { densityReading, targetPercent } from "./displayNumbers";
@@ -9,9 +10,11 @@ import { Icon } from "./Icon";
 import { IterationNotice } from "./IterationNotice";
 import { ModelPreview } from "./ModelPreview";
 import { defaults, problemFromValues } from "./problemForm";
+import { directionName, savedInputs } from "./savedInputs";
+import { RunList, runState, shortId, StatusBadge, timestamp } from "./RunList";
 import { RunSubmissionForm } from "./RunSubmissionForm";
-import { isActive, useRuns, type SavedLoad } from "./useRuns";
-import type { Direction, RunSnapshot, RunSummary, TopologyProblem } from "./types";
+import { isActive, useRuns } from "./useRuns";
+import type { RunSnapshot, TopologyProblem } from "./types";
 
 type Workspace = ReturnType<typeof useRuns>;
 
@@ -20,6 +23,8 @@ export function App() {
   const [draft, setDraft] = useState<TopologyProblem | null>(() => problemFromValues(defaults));
   const [showModel, setShowModel] = useState(true);
   const [busy, setBusy] = useState(false);
+  const recent = useLastComparison();
+  const [comparison, setComparison, linkVersion] = useComparisonSelection();
   const guide = useRef<HTMLDialogElement>(null);
   const viewer = useRef<HTMLElement>(null);
   const lastTransition = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -48,6 +53,11 @@ export function App() {
     });
   }
 
+  function openRun(id: string) {
+    void jobs.select(id);
+    revealRun();
+  }
+
   async function submitProblem(problem: TopologyProblem) {
     setBusy(true);
     try {
@@ -63,7 +73,7 @@ export function App() {
   const run = jobs.detail;
   const result = run?.status === "succeeded" ? run.result : null;
   const captions = viewCaptions(draft, jobs);
-  const hasHistory = jobs.runs.length > 0;
+  const hasHistory = jobs.runs.length > 0 || !!jobs.cursor;
   const initial = jobs.loading === "initial";
   const connection = jobs.listError ? "History offline" : jobs.detailError ? "Updates paused"
     : initial ? "Connecting" : "API connected";
@@ -105,7 +115,7 @@ export function App() {
             return;
           }
           lastTransition.current = event.detail === 1 && event.target instanceof Element &&
-            event.target.closest(".run-row, .beam-examples button")
+            event.target.closest("#history .run-row, .last-pair button, .beam-examples button, .comparison [data-exit]")
             ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
             : null;
         }}>
@@ -159,14 +169,14 @@ export function App() {
                 )}
                 {run ? (
                   <RunDetail key={run.run_id} run={run} jobs={jobs} busy={busy}
-                    visible={!showModel} onSubmitProblem={submitProblem} />
+                    visible={!showModel} onSubmitProblem={submitProblem} onCompare={() => setComparison([run.run_id, null])} />
                 ) : !jobs.detailError && <p className="loading" role="status">Loading run…</p>}
               </>
             )}
           </div>
         </section>
 
-        <History jobs={jobs} onSelect={(id) => { void jobs.select(id); revealRun(); }} />
+        <History jobs={jobs} recent={recent} onCompare={setComparison} onSelect={openRun} />
 
         {!showModel && run && result && (
           <section id="curves" className="card curves" aria-labelledby="convergence-title">
@@ -182,6 +192,8 @@ export function App() {
             />
           </section>
         )}
+        {comparison && <Comparison key={linkVersion} jobs={jobs} initial={comparison}
+          onViewed={recent.save} onSelect={openRun} onClose={() => setComparison(null)} />}
       </main>
       <dialog className="guide" ref={guide} aria-labelledby="guide-title">
         <header className="panel-heading">
@@ -202,6 +214,10 @@ export function App() {
             Darker blue indicates denser material. Raise the density threshold to hide less dense cells. This leaves the saved design and its compliance unchanged.</li>
           <li><strong>Check convergence</strong>
             Open a completed run to check whether the layout settled. “Not converged” means it may still change. At the step limit, use Increase limit to start a separate run.</li>
+          <li><strong>Compare saved runs</strong>
+            In Run history, choose Compare runs. Use Show setups to identify unfamiliar runs.
+            Select the reference first, then a second run and choose View comparison.
+            Try Reference beam against More material. With Side load, compare the shapes only.</li>
         </ol>
         <p>Editing Problem inputs returns to the draft. Switch back to Optimization result to revisit your selection. Run info shows its saved inputs.</p>
       </dialog>
@@ -273,15 +289,18 @@ function ViewTabs({ showModel, onSelect, draftLabel, runLabel }: {
   );
 }
 
-function historyLoad(load: SavedLoad) {
-  if (load.kind === "multiple") return `${load.count} loads`;
-  const force = load.kind === "point" ? load.magnitude : load.total;
-  const label = force.toLocaleString("en-US", { maximumSignificantDigits: 15 }).replace("-", "−");
-  return `${load.kind === "point" ? "Point · " : ""}${label} N · ${directionName(load.direction)}`;
-}
-
-function History({ jobs, onSelect }: { jobs: Workspace; onSelect: (id: string) => void }) {
-  const { runs, cursor, loading, listError, selectedId } = jobs;
+function History({ jobs, onSelect, onCompare, recent }: {
+  jobs: Workspace;
+  onCompare: (pair: Selection) => void;
+  onSelect: (id: string) => void;
+  recent: ReturnType<typeof useLastComparison>;
+}) {
+  const { last, temporary, clear } = recent;
+  function caption(id: string) {
+    const setup = jobs.runs.find((run) => run.run_id === id)?.setup;
+    return setup?.example ?? shortId(id);
+  }
+  const { runs, loading, listError } = jobs;
   const active = runs.filter(isActive).length;
   const finished = runs.filter((r) => r.status === "succeeded").length;
   return (
@@ -296,64 +315,45 @@ function History({ jobs, onSelect }: { jobs: Workspace; onSelect: (id: string) =
             <span>{runs.length - active - finished} cancelled or failed</span>
           </div>
         )}
+        {runs.length > 0 && <button id="compare-runs" className="secondary" type="button" aria-haspopup="dialog" onClick={() => onCompare([null, null])}>
+          <Icon name="compare" size={16} />Compare runs
+        </button>}
         <button className="link-button" type="button" onClick={() => void jobs.refresh()}
           aria-label="Refresh runs" disabled={!!loading}>
           <Icon name="refresh" size={15} />{loading === "refresh" ? "Refreshing" : "Refresh"}
         </button>
       </header>
+      {last && <div className="last-pair">
+        <button type="button" className="link-button" aria-haspopup="dialog" onClick={() => onCompare(last)}>
+          <Icon name="compare" size={16} />Reopen comparison
+        </button>
+        <span title={last[0]}>A · {caption(last[0])}</span><span title={last[1]}>B · {caption(last[1])}</span>
+        {temporary && <small>Available until this page reloads.</small>}
+        <button type="button" onClick={clear} aria-label="Clear comparison shortcut"
+          title="Clear shortcut and keep both saved runs"><Icon name="close" size={16} /></button>
+      </div>}
       {listError && <ErrorNotice title="Could not load runs" message={listError}
         retry={() => void jobs.refresh()} />}
       {loading === "initial" ? (
         <p className="loading" role="status">Loading runs…</p>
-      ) : !runs.length && !listError ? (
+      ) : !runs.length && !jobs.cursor && !listError ? (
         <div className="empty-history">
           <span><Icon name="history" size={23} /></span>
           <div><h3>No runs yet</h3><p>Submit an optimization to see its progress and results here.</p></div>
         </div>
-      ) : runs.length > 0 && (
-        <>
-          <div className="run-list" aria-label="Newest runs first">
-            <div className="list-heading" aria-hidden="true">
-              <span>Status / Run ID</span><span>Saved setup</span><span>Steps</span><span>Updated</span>
-            </div>
-            {runs.map((run) => {
-              const setup = run.setup;
-              const target = setup && (setup.example
-                ? `${setup.example} · ${targetPercent(setup.target)}`
-                : `${targetPercent(setup.target)} material`);
-              const inputs = setup && `${setup.mesh} · ${historyLoad(setup.load)}`;
-              const description = setup ? `${target}. ${inputs}. Limit ${setup.limit}.` : "Open for inputs.";
-              return (
-                <button type="button" className="run-row" key={run.run_id}
-                  aria-label={`Open run ${run.run_id}`} aria-pressed={run.run_id === selectedId}
-                  aria-description={`${runState(run, run.converged).label}. Iteration ${run.iteration}. Updated ${timestamp(run.updated_at)}. ${description}`}
-                  onClick={() => onSelect(run.run_id)}>
-                  <StatusBadge run={run} converged={run.converged} />
-                  <code title={run.run_id}>{shortId(run.run_id)}</code>
-                  <span className="history-model">{setup
-                    ? <><strong>{target}</strong><span>{inputs}</span></>
-                    : "Open for inputs"}</span>
-                  <span className="iterations"><small>Steps </small>{run.iteration.toLocaleString()}
-                    {setup && ` / ${setup.limit.toLocaleString()}`}</span>
-                  <time dateTime={run.updated_at}>{timestamp(run.updated_at)}</time>
-                  <Icon name="arrow" size={16} />
-                </button>
-              );
-            })}
-            {cursor && <button type="button" className="more link-button" disabled={!!loading}
-              onClick={() => void jobs.more()}>{loading === "more" ? "Loading…" : "Load more runs"}</button>}
-          </div>
-        </>
+      ) : (runs.length > 0 || !!jobs.cursor) && (
+        <RunList jobs={jobs} onSelect={onSelect} />
       )}
     </section>
   );
 }
 
-function RunDetail({ run, jobs, busy, visible, onSubmitProblem }: {
+function RunDetail({ run, jobs, busy, visible, onSubmitProblem, onCompare }: {
   run: RunSnapshot;
   jobs: Workspace;
   busy: boolean;
   visible: boolean;
+  onCompare: () => void;
   onSubmitProblem: (problem: TopologyProblem) => Promise<RunSnapshot>;
 }) {
   const { cancelling, cancellationError } = jobs;
@@ -378,27 +378,8 @@ function RunDetail({ run, jobs, busy, visible, onSubmitProblem }: {
         <dl aria-label="Saved run inputs and timing">
           <div><dt>Created</dt><dd>{timestamp(run.created_at)}</dd></div>
           <div><dt>Last update</dt><dd>{timestamp(run.updated_at)}</dd></div>
-          <div><dt>Dimensions (m)</dt><dd>{problem.mesh.lengths.join(" × ")}</dd></div>
-          <div><dt>Mesh</dt><dd>{problem.mesh.element_counts.join(" × ")} elements</dd></div>
-          <div><dt>Volume target</dt><dd>{targetPercent(problem.optimization.volume_fraction, true)}</dd></div>
-          <div><dt>Iteration limit</dt><dd>{problem.optimization.max_iterations}</dd></div>
-          <div><dt>Support</dt><dd>{problem.supports.map((face) =>
-            `${face.axis.toUpperCase()} ${face.side} (${face.directions.map(directionName).join(", ")})`
-          ).join(" · ")}</dd></div>
-          <div><dt>Load</dt><dd>{problem.loads.map((load) =>
-            load.kind === "face"
-              ? `${load.total} N along ${directionName(load.direction)} on ${load.axis.toUpperCase()} ${load.side}`
-              : `${load.magnitude} N along ${directionName(load.direction)} at node ${load.node}`
-          ).join(" · ")}</dd></div>
-          <div><dt>Starting density</dt><dd>{problem.initial_density === null ? "Uniform" : "Supplied values"}</dd></div>
-          <div><dt>Solid modulus (Pa)</dt><dd>{problem.material.solid_modulus}</dd></div>
-          <div><dt>Minimum modulus (Pa)</dt><dd>{problem.material.minimum_modulus}</dd></div>
-          <div><dt>Poisson ratio</dt><dd>{problem.material.poisson_ratio}</dd></div>
-          <div><dt>Filter radius (m)</dt><dd>{problem.optimization.filter_radius}</dd></div>
-          <div><dt>Penalty</dt><dd>{problem.optimization.penalty}</dd></div>
-          <div><dt>Minimum density</dt><dd>{problem.optimization.minimum_density}</dd></div>
-          <div><dt>Move limit</dt><dd>{problem.optimization.move_limit}</dd></div>
-          <div><dt>Convergence tolerance</dt><dd>{problem.optimization.convergence_tolerance}</dd></div>
+          {savedInputs(problem).map(({ id, label, value }) =>
+            <div key={id}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
       </details>
       {run.error && <ErrorNotice title="Solver message" message={run.error} />}
@@ -427,6 +408,8 @@ function RunDetail({ run, jobs, busy, visible, onSubmitProblem }: {
             <span>{change
               ? `Density change ${change.value} · ${change.note}`
               : "Density change unavailable"}</span>
+            <button type="button" className="link-button" aria-label="Compare with another run"
+              aria-haspopup="dialog" onClick={onCompare}><Icon name="compare" size={16} />Compare</button>
             <a className="link-button" href="#curves"><Icon name="chart" size={16} />View curves</a>
           </div>
         </>
@@ -457,28 +440,6 @@ function RunDetail({ run, jobs, busy, visible, onSubmitProblem }: {
   );
 }
 
-const labels = { queued: "Queued", running: "Running", succeeded: "Completed", cancelled: "Cancelled", failed: "Failed" };
-function runState(run: RunSummary, converged?: boolean | null) {
-  if (isActive(run) && run.cancel_requested) return { tone: "stopping", label: "Cancellation requested" };
-  if (run.status === "succeeded" && typeof converged === "boolean") {
-    return converged
-      ? { tone: "converged", label: "Converged" }
-      : { tone: "provisional", label: "Not converged" };
-  }
-  return { tone: run.status, label: labels[run.status] };
-}
-
-function StatusBadge({ run, converged, detail }: {
-  run: RunSummary; converged?: boolean | null; detail?: boolean;
-}) {
-  const { tone, label } = runState(run, converged);
-  const inspected = run.status === "succeeded" && typeof converged === "boolean";
-  return <span className={`status ${tone}`} role={detail ? "status" : undefined}
-    title={!detail && tone === "succeeded" ? "Open this run to check convergence" : undefined}>
-    {detail && inspected ? `Completed · ${label}` : label}
-  </span>;
-}
-
 function ErrorNotice({ title, message, retry }: { title: string; message: string; retry?: () => void }) {
   return (
     <div className="notice" role="alert">
@@ -486,23 +447,6 @@ function ErrorNotice({ title, message, retry }: { title: string; message: string
       {retry && <button type="button" className="secondary" onClick={retry}>Try again</button>}
     </div>
   );
-}
-
-function directionName(direction: Direction) {
-  return typeof direction === "number" ? "XYZ"[direction] : direction.toUpperCase();
-}
-
-function shortId(id: string) {
-  return id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
-}
-
-const dateFormatter = new Intl.DateTimeFormat("en", {
-  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
-  hourCycle: "h23", timeZone: "UTC", timeZoneName: "short",
-});
-
-function timestamp(value: string) {
-  return dateFormatter.format(new Date(value));
 }
 
 function formatNumber(value: number) {

@@ -3,7 +3,8 @@
 The [v1.0.0 release](validation/v1_release_validation.md) includes the
 local run workflow. This guide describes the [Plan B workspace](validation/portfolio_workspace.md)
 for the same API. [Try three editable examples](#try-the-three-beam-examples)
-to explore material limits and load direction.
+and [compare saved results](#compare-two-saved-runs) to explore material
+limits and load direction.
 
 ## Inspect a beam locally
 
@@ -107,6 +108,66 @@ third changes the direction of the force. The browser examples distribute
 the force over the end face. The [command-line example](../src/topolab/examples/canonical_demo_v1.json)
 applies a point load.
 
+## Compare two saved runs
+
+Start with two completed [beam examples](#try-the-three-beam-examples).
+The comparison reads saved results. It leaves the editable form alone and
+never starts a calculation.
+
+1. In **Run history**, choose **Compare runs**. If you see IDs without
+   names, choose **Show setups** to see saved inputs before selecting.
+   Select **Reference beam** as A and **More material** as B. Select a
+   row again to remove it. **Load more runs** keeps A and B. From a
+   single result, **Compare** starts with that run in A.
+2. Choose **View comparison**. **Changed inputs** should show just the
+   material target, 30% and 40%. Check both convergence flags and the
+   **Final material** row. Under the same load, lower compliance means a
+   stiffer design. **Swap** reverses the reference, so the percentage
+   changes. If you tried **Swap**, swap back so **Reference beam** is A.
+   [See the measured example](validation/portfolio_comparison.md#saved-results).
+3. Drag either layout to rotate both. Zoom with a wheel or trackpad.
+   **Front**, **Top**, **End** and **Reset** act on both views. Raising
+   **Density threshold** hides less dense cells in both layouts. It leaves
+   material use and compliance unchanged. **Visible in both** counts
+   matching cell positions that reach the threshold in both runs.
+4. With the 30% **Reference beam** in A, choose **Change runs**, remove
+   B and select **Side load**. Choose **View comparison** and set the
+   threshold to 0.30. Look at the middle of each beam. In the local
+   check both showed 44 cells, but only 22 occupied the same positions.
+   The force changes from −Y to −Z, ruling out a direct stiffness ranking.
+
+**Show setups** reads up to ten unread records, one at a time. History
+omits the inputs, so each read includes the whole saved run. Use **Stop**
+to interrupt the reads. Unread records take priority over retries. Use
+**Retry setups** for any remaining failures. The list keeps only short
+labels in memory. Selecting a run reads its record again. With damaged
+entries, **Reload history** checks again. **Load more runs** can still
+reach an older page even if every row on this page is unreadable.
+
+**Open** returns to one run and its curves. Press Escape or close the
+dialog to return to the workspace. **Reopen comparison** in history reads
+both records again in the last viewed order. Swapping or clearing the
+shortcut in another tab updates the shortcut here and leaves an open
+comparison alone. Clearing the shortcut keeps the records intact. The
+shortcut stores only two IDs in this browser. With storage blocked it
+lasts until the page reloads. Expand **Run IDs and dates** to check the
+full IDs or open the pair in a new tab.
+The link needs the same local run history. It carries no result data.
+When following a link on a fresh page, the comparison waits for the
+initial history request to finish before showing a verdict.
+
+A completed run can still be unconverged. Treat its shape as provisional.
+**Refresh active runs** checks progress without submitting another job.
+The other layout stays in place during the request. A newly completed
+history entry triggers one more read if its details still say it is active.
+If necessary, retry the affected side or choose another run. If saved
+measurements or completion details disagree, the comparison withholds
+that layout and its final values. A conflicting success cannot override
+a saved failure or cancellation. Different grids are scaled separately
+and have no cell overlap count. Changes to settings, supports, material
+properties, loading, geometry, mesh or starting density rule out a
+material-only conclusion.
+
 ## Scope
 
 The React/TypeScript workspace in `frontend/` consumes the frozen run-history
@@ -121,16 +182,16 @@ contract without importing numerical-core code. It provides:
 - cancellation requests for the selected queued or running run;
 - status totals for the currently loaded pages;
 - cursor-based incremental loading;
-- on-demand retrieval of one full run result;
 - final compliance, convergence, element count, iteration, volume, and density-change
   inspection;
 - aligned compliance, physical-volume, and maximum design-density-change histories;
 - an interactive thresholded 3D view of the final physical-density field; and
 - explicit loading, empty, API-error, failed-run, and cancelled-run states.
 
-History pages intentionally omit displacement, reaction, and density arrays. Those
-arrays and the immutable problem geometry are requested only after the user selects
-one run. Dynamic multiple-support/load editing, point-load editing, initial-density
+History pages omit displacement, reaction and density arrays. Selecting a
+run or opening a saved pair requests the full records for those IDs.
+The comparison adds linked density views and a table of changed inputs.
+Dynamic multiple-support/load editing, point-load editing, initial-density
 import, history filtering, and authentication remain outside the current frontend
 scope.
 
