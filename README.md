@@ -8,10 +8,14 @@ ML warm-start experiments.
 apply a load and inspect the resulting 3D layout. [Run it locally](#run-locally)
 or [watch the existing demo](docs/demo.md). Uniform initialization is the default.
 
+[Try three editable beams](docs/frontend.md#try-the-three-beam-examples)
+to see how the layout changes with the material budget or load direction.
 The [portfolio plan](docs/planning/TopoLab_portfolio_delivery.md)
-([中文](docs/planning/TopoLab_portfolio_delivery.zh.md)) covers the next workspace,
-examples and side-by-side comparisons. See [current progress](docs/project_status.md)
-for what has shipped. The v2 research track is paused. The [last formal evaluation](docs/validation/p17_y_midplane_exposed18_e3_result.md)
+([Chinese edition](docs/planning/TopoLab_portfolio_delivery.zh.md)) and
+[current checklist](docs/project_status.md) track the next steps, including
+side-by-side comparison of saved runs.
+
+The v2 research track is paused. The [last formal evaluation](docs/validation/p17_y_midplane_exposed18_e3_result.md)
 did not establish reliable end-to-end acceleration from learning.
 
 ## Capabilities
@@ -44,11 +48,14 @@ docker compose up --build -d
 Open <http://127.0.0.1:8080>. See [getting started](docs/getting_started.md) for the
 walkthrough, result format and local-stack limits.
 
-In the [workspace](docs/frontend.md#inspect-a-beam-locally), check the
-striped fixed face and orange load arrows, then choose **Submit optimization**.
-Open **Optimization result** to check convergence. **Volume fraction** sets
-the material budget for a run. **Density threshold** only changes which
-cells you see in a saved result.
+In the [workspace](docs/frontend.md#inspect-a-beam-locally), open
+**Beam examples**, choose **Reference beam** and select **Load example**.
+Check the striped fixed face and orange load arrows. Choose **Submit
+optimization**, then check convergence in **Optimization result**.
+
+Repeat with **More material** for a 40% budget under the same load.
+**Volume fraction** sets the material budget for a run. Keep **Density
+threshold** at 0.30 for both views. It only changes which cells you see.
 
 ## Documentation
 

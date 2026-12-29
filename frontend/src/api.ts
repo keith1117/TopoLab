@@ -15,10 +15,21 @@ export async function getRun(runId: string): Promise<RunSnapshot> {
 }
 
 export async function createRun(problem: TopologyProblem): Promise<RunSnapshot> {
-  return requestJson<RunSnapshot>("/runs", {
-    method: "POST",
-    body: JSON.stringify(problem),
-  });
+  const body = JSON.stringify(problem);
+  try {
+    return await requestJson<RunSnapshot>("/runs", { method: "POST", body });
+  } catch (error) {
+    // A lost response can still mean the server accepted the run.
+    const hint = "Submission unconfirmed. Refresh run history before retrying.";
+    if (error instanceof TypeError || error instanceof SyntaxError) {
+      throw new Error(hint, { cause: error });
+    }
+    if (error instanceof Error && "status" in error && (error.status === 502 || error.status === 504)) {
+      const message = `HTTP ${error.status}. ${hint}`;
+      throw Object.assign(new Error(message, { cause: error }), { status: error.status });
+    }
+    throw error;
+  }
 }
 
 export async function cancelRun(runId: string): Promise<RunSnapshot> {

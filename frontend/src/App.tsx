@@ -1,9 +1,10 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { createRun } from "./api";
 import { ConvergenceVisualization } from "./ConvergenceVisualization";
 import { DensityVisualization } from "./DensityVisualization";
 import { densityReading, targetPercent } from "./displayNumbers";
+import { matchingExample, reference } from "./exampleProblems";
 import { Icon } from "./Icon";
 import { IterationNotice } from "./IterationNotice";
 import { ModelPreview } from "./ModelPreview";
@@ -21,7 +22,17 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const guide = useRef<HTMLDialogElement>(null);
   const viewer = useRef<HTMLElement>(null);
-  const openedFromHistory = useRef(false);
+  const lastTransition = useRef<{ x: number; y: number; time: number } | null>(null);
+
+  // A moving view can put Submit under the pointer. Some touch devices
+  // report two separate clicks, so also check for a rapid tap in place.
+  function repeatedClick(event: MouseEvent) {
+    const last = lastTransition.current;
+    if (!last || event.detail === 0) return false;
+    const withinTap = event.timeStamp - last.time < 350 &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) <= 10;
+    return event.detail > 1 || withinTap;
+  }
 
   function revealRun() {
     setShowModel(false);
@@ -51,6 +62,7 @@ export function App() {
 
   const run = jobs.detail;
   const result = run?.status === "succeeded" ? run.result : null;
+  const captions = viewCaptions(draft, jobs);
   const hasHistory = jobs.runs.length > 0;
   const initial = jobs.loading === "initial";
   const connection = jobs.listError ? "History offline" : jobs.detailError ? "Updates paused"
@@ -84,18 +96,18 @@ export function App() {
 
       <main className="workspace"
         onMouseDownCapture={(event) => {
-          if (event.detail > 1 && openedFromHistory.current) event.preventDefault();
+          if (repeatedClick(event)) event.preventDefault();
         }}
         onClickCapture={(event) => {
-          // Opening a row moves the viewport. A second click at the same
-          // coordinates may now hit an unrelated row or even Submit.
-          if (event.detail > 1 && openedFromHistory.current) {
+          if (repeatedClick(event)) {
             event.stopPropagation();
             event.preventDefault();
             return;
           }
-          openedFromHistory.current = event.detail === 1 && event.target instanceof Element
-            && !!event.target.closest(".run-row");
+          lastTransition.current = event.detail === 1 && event.target instanceof Element &&
+            event.target.closest(".run-row, .beam-examples button")
+            ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
+            : null;
         }}>
         <div className="setup-column">
           <RunSubmissionForm
@@ -109,8 +121,8 @@ export function App() {
           <ViewTabs
             showModel={showModel}
             onSelect={setShowModel}
-            draftLabel={draft ? `Draft target ${targetPercent(draft.optimization.volume_fraction)}` : "Check inputs"}
-            runLabel={resultCaption(jobs)}
+            draftLabel={captions.draft}
+            runLabel={captions.result}
           />
           <div role="tabpanel" id="model-panel" aria-labelledby="model-tab" hidden={!showModel}>
             {draft && (
@@ -171,12 +183,15 @@ export function App() {
           </section>
         )}
       </main>
-      <dialog ref={guide} aria-labelledby="guide-title">
+      <dialog className="guide" ref={guide} aria-labelledby="guide-title">
         <header className="panel-heading">
           <h2 id="guide-title"><Icon name="guide" />Quick guide</h2>
           <button type="button" aria-label="Close guide" onClick={() => guide.current?.close()}><Icon name="close" /></button>
         </header>
         <ol>
+          <li><strong>Try a beam example</strong>
+            Open Beam examples in Problem inputs. Review the changes and choose Load example.
+            The examples allow {reference.maxIterations} steps. Reset restores the standard {defaults.maxIterations}-step limit.</li>
           <li><strong>Set the material budget</strong>
             The default beam has a budget of 30% of its full volume. Enter 0.3 or 30% to set the same budget. The solver can spread that material across many cells.</li>
           <li><strong>Model setup</strong>
@@ -200,6 +215,26 @@ function resultCaption({ detail, selectedId, detailError }: Workspace) {
   if (detail.status === "succeeded") return `Saved target ${targetPercent(detail.problem.optimization.volume_fraction)}`;
   if (detail.status === "running" && !detail.cancel_requested) return `Running · step ${detail.iteration}`;
   return runState(detail).label;
+}
+
+function signedLoadDirection(problem: TopologyProblem) {
+  const [load] = problem.loads;
+  if (problem.loads.length !== 1 || load.kind !== "face") return;
+  return (load.total < 0 ? "−" : "+") + directionName(load.direction);
+}
+
+function viewCaptions(draft: TopologyProblem | null, jobs: Workspace) {
+  const saved = jobs.detail;
+  const target = draft && targetPercent(draft.optimization.volume_fraction);
+  if (draft && saved?.status === "succeeded" &&
+      draft.optimization.volume_fraction === saved.problem.optimization.volume_fraction) {
+    const draftLoad = signedLoadDirection(draft);
+    const savedLoad = signedLoadDirection(saved.problem);
+    if (draftLoad && savedLoad && draftLoad !== savedLoad) {
+      return { draft: `Draft ${target} · ${draftLoad}`, result: `Saved ${target} · ${savedLoad}` };
+    }
+  }
+  return { draft: target ? `Draft target ${target}` : "Check inputs", result: resultCaption(jobs) };
 }
 
 function ViewTabs({ showModel, onSelect, draftLabel, runLabel }: {
@@ -283,7 +318,9 @@ function History({ jobs, onSelect }: { jobs: Workspace; onSelect: (id: string) =
             </div>
             {runs.map((run) => {
               const setup = run.setup;
-              const target = setup && `${targetPercent(setup.target)} material`;
+              const target = setup && (setup.example
+                ? `${setup.example} · ${targetPercent(setup.target)}`
+                : `${targetPercent(setup.target)} material`);
               const inputs = setup && `${setup.mesh} · ${historyLoad(setup.load)}`;
               const description = setup ? `${target}. ${inputs}. Limit ${setup.limit}.` : "Open for inputs.";
               return (
@@ -321,6 +358,7 @@ function RunDetail({ run, jobs, busy, visible, onSubmitProblem }: {
 }) {
   const { cancelling, cancellationError } = jobs;
   const { result, status, problem } = run;
+  const example = matchingExample(problem);
   const last = result?.history.at(-1);
   const change = last && densityReading(last.density_change, problem.optimization.convergence_tolerance);
   const active = isActive(run);
@@ -329,7 +367,12 @@ function RunDetail({ run, jobs, busy, visible, onSubmitProblem }: {
     <>
       <details className="run-info">
         <summary>
-          <span className="identity"><code title={run.run_id}>{run.run_id}</code></span>
+          <span className="identity">
+            {example && <strong className="example-match" title="Saved inputs match this example">
+              <span className="sr-only">Matches example </span>{example}<span className="sr-only">. Run ID </span>
+            </strong>}
+            <code title={run.run_id}>{run.run_id}</code>
+          </span>
           <span>Run info</span><Icon name="chevron" size={15} />
         </summary>
         <dl aria-label="Saved run inputs and timing">

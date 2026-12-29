@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { BeamExamples } from "./BeamExamples";
+import type { BeamExample } from "./exampleProblems";
 import { fromPercent, targetPercent, toPercent } from "./displayNumbers";
 import { confirmMeshSize, MeshWarning } from "./MeshWarning";
 import { Icon } from "./Icon";
@@ -21,6 +23,10 @@ export function RunSubmissionForm({
   const revealField = useRef<Field | null>(null);
   const inputTop = useRef<number | null>(null);
   const [values, setValues] = useState(defaults);
+  // Choose the initial expansion once, leaving later toggles to the user.
+  const [expandGeometry] = useState(() =>
+    !window.matchMedia?.("(max-width: 980px) and (max-height: 820px), (max-height: 699px)")?.matches);
+  const [source, setSource] = useState<BeamExample | null>(null);
   const [editingPercent, setEditingPercent] = useState(false);
   const [issue, setIssue] = useState<Issue | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
@@ -49,9 +55,12 @@ export function RunSubmissionForm({
     }
   }
 
-  function reset() {
+  function loadInputs(example: BeamExample | null) {
+    setSource(example);
     setEditingPercent(false);
-    updateDraft(defaults);
+    // Reapply the scroll adjustment even if the exact same preset was
+    // active before switching from a taller saved result to the draft.
+    updateDraft({ ...(example?.values ?? defaults) });
     form.current?.querySelector(".settings")?.scrollTo?.(0, 0);
   }
 
@@ -160,12 +169,13 @@ export function RunSubmissionForm({
       aria-label="Problem inputs" onSubmit={(e) => void submit(e)} noValidate>
       <header className="panel-heading">
         <h2><Icon name="setup" />Problem inputs</h2>
-        <button type="button" className="link-button" disabled={busy} onClick={reset}
+        <button type="button" className="link-button" disabled={busy} onClick={() => loadInputs(null)}
           title="Restore the default inputs">
           <Icon name="reset" size={15} />Reset
         </button>
       </header>
       <div className="settings">
+        <BeamExamples current={values} source={source} busy={busy} onLoad={loadInputs} />
         <div className="budget">
           <div className="budget-inputs">
             {input("volumeFraction")}
@@ -191,7 +201,7 @@ export function RunSubmissionForm({
           </div>
           <p>Set material use in either box.</p>
         </div>
-        <Group title="Geometry & mesh" icon="grid" expanded
+        <Group title="Geometry & mesh" icon="grid" expanded={expandGeometry}
           description={`${values.nx} × ${values.ny} × ${values.nz} elements`}>
           <fieldset>
             <legend>Dimensions (m)</legend>

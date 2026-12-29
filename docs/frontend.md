@@ -2,7 +2,8 @@
 
 The [v1.0.0 release](validation/v1_release_validation.md) includes the
 local run workflow. This guide describes the [Plan B workspace](validation/portfolio_workspace.md)
-for the same API.
+for the same API. [Try three editable examples](#try-the-three-beam-examples)
+to explore material limits and load direction.
 
 ## Inspect a beam locally
 
@@ -60,6 +61,51 @@ On narrow screens use **Inputs** to reach the form and **Viewer** to reach
 both tabs. **History** and **Curves** link to the list and available plots.
 The development API below keeps runs in memory. Use the
 [local stack](getting_started.md#local-api-and-frontend-stack) for persistence.
+
+## Try the three beam examples
+
+Open **Beam examples** under **Problem inputs**. On a narrow screen,
+start with **Inputs**. Choose a card or use the arrow keys. Review every
+field that will change, including the iteration limit. **Cancel** or
+Escape keeps the current draft. **Load example** replaces it and opens
+**Model setup**. The saved result stays available in **Optimization result**.
+If the two budgets match but the force directions differ, check the tab
+labels. For example, **Draft 30% · −Z** points sideways while **Saved
+30% · −Y** points down.
+
+| Example | Material target | Applied force | What to look for |
+|---|---:|---|---|
+| Reference beam | 30% | 1,000 N downward (−Y) | Locate the fixed face and the loaded end. |
+| More material | 40% | 1,000 N downward (−Y) | Keep the load fixed. How does more material affect stiffness? |
+| Side load | 30% | 1,000 N sideways (−Z) | Return to the reference budget. Where does the material move? |
+
+Each example uses the same 96-cell beam and allows up to 80 steps. The
+40% example needed 48 steps in the [local checks](validation/portfolio_examples.md).
+**Reset** restores the regular form, including its 40-step limit.
+
+1. Start with **Reference beam**. Choose **Submit optimization** and
+   check the convergence flag. You can edit any input before submitting.
+2. Repeat with **More material**, then **Side load**. Use **Run info**
+   to check the saved target, force and limit. To see the full run ID
+   on a small screen, expand this section.
+3. Open each run in **Run history**. An example name appears when
+   every saved input matches, even if entered by hand. Editing a loaded
+   example changes the draft label to **Edited from**. The saved record
+   keeps its own label. Loading or editing never starts a calculation.
+4. Keep **Density threshold** at 0.30 for all three views. Read
+   **Final material** for the actual material use. The threshold only
+   controls which cells appear. In the local check the two 30% cases
+   each showed 44 cells, but only 22 positions were common to both.
+
+If submission is unconfirmed, open **Run history** and choose **Refresh**
+once the connection returns. Check the newest run's time and **Run info**
+before submitting again. A server can accept a job even if the response
+never reaches the browser.
+
+Compare stiffness only for the first two runs, after both converge. The
+third changes the direction of the force. The browser examples distribute
+the force over the end face. The [command-line example](../src/topolab/examples/canonical_demo_v1.json)
+applies a point load.
 
 ## Scope
 

@@ -1,25 +1,29 @@
 # Current project status
 
-**29 December 2026 UTC · Workspace accepted.** The owner accepted the
-first [Plan B deliverable](planning/TopoLab_portfolio_delivery.md) in
-the local application. [Inspect a beam](frontend.md#inspect-a-beam-locally)
-to see the editable model, run progress, saved result and convergence flag.
+**29 December 2026 UTC · Three editable examples passed local acceptance.**
+[Try the examples](frontend.md#try-the-three-beam-examples) in the
+[Plan B workspace](planning/TopoLab_portfolio_delivery.md). With a common
+80-step limit, the reference, higher-budget and side-load runs converged
+in 33, 48 and 32 steps. The ordinary form still defaults to 40.
 
-**Next, when requested.** Add three editable examples. Record the inputs
-and results from the local application and check that the intended pair
-converges. No example selector or side-by-side comparison has shipped.
+**Next, on request after protected publication,** compare two distinct
+saved runs. Use the reference and higher-budget pair to compare stiffness.
+Use the side load to show how the layout changes. Check the four CI jobs
+on both the pull request and the exact merged revision for each delivery.
 
 | Deliverable | Status | Evidence or outstanding work |
 |---|---|---|
-| Workspace | Accepted locally | [Beam results](validation/portfolio_workspace.md#check-the-public-beam) · [Browser checks](validation/portfolio_workspace.md#workspace-follow-up-checks) · [Threshold hint](validation/portfolio_workspace.md#density-threshold-hint) · [Software checks](validation/portfolio_workspace.md#local-acceptance) |
-| Examples | Pending | Three editable presets and a converged pair |
+| Workspace | Accepted and merged in [#300](https://github.com/keith1117/TopoLab/pull/300) | [Beam results](validation/portfolio_workspace.md#check-the-public-beam) · [Browser checks](validation/portfolio_workspace.md#workspace-follow-up-checks) · [Threshold hint](validation/portfolio_workspace.md#density-threshold-hint) · [Software checks](validation/portfolio_workspace.md#local-acceptance) |
+| Examples | Passed local acceptance | [Three converged runs](validation/portfolio_examples.md#saved-results) · [Browser checks](validation/portfolio_examples.md#browser-checks) · [Release checks](validation/portfolio_examples.md#release-checks) · [Software checks](validation/portfolio_examples.md#software-checks-and-limits) |
 | Comparison | Pending | Show what changed between two saved runs and handle incomplete results |
 | Reproduction | Pending | Verify a clean start and saved history after restart. Windows remains untested. |
 | Presentation | Pending | Update the guide and demo, explain decisions and limits, and verify the delivered revision |
 
-**Time recorded — 5.41 hours** through 10:29:17 UTC on 29 December 2026.
-This includes implementation, review, verification, publication preparation
-and attended waits. Review scope at 20 hours. Stop at 30 hours or after two
+**Time recorded — 10.23 hours** through 17:02:27 UTC on 29 December 2026.
+The workspace including publication took 6.84 hours. Examples account
+for 3.39 hours through this checkpoint, including implementation, review,
+verification and attended waits. Count subsequent publication time in
+the handoff. Review scope at 20 hours. Stop at 30 hours or after two
 ineffective attempts on the same blocker. The full portfolio still requires
 all five items and the final checks. No version number changes.
 
