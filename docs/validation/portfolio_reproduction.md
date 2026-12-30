@@ -31,11 +31,13 @@ earlier CI runs only cover the baseline.
 - The browser used the loopback web port. The API had no published port.
   The production containers ran as non-root users. The solver, filter,
   convergence criteria, initialization, API and SQLite schema stayed fixed.
-- The external record identifies the final application and smoke script by SHA-256
+- The external record identifies the initial application and smoke script by SHA-256
   `494292f81c44ed8978e856a6f64aa3717231b2f3649b2b288ad210f0210dbfb7`
   for the output of `git diff --full-index` against the baseline restricted
   to `.github/workflows/ci.yml`, `compose.yaml`, `docker`, `frontend` and
-  `scripts/a1_clean_linux_smoke.py`. A new public revision needs its own checks.
+  `scripts/a1_clean_linux_smoke.py`. After the Linux asset correction,
+  the same comparison produced SHA-256
+  `ea5f29c25cd0ca7f32f5efdec71185cd1a92f5e031f9181cad5ea13cb5dd0b7d`. Each new revision needs its own checks.
 
 ## Startup findings
 
@@ -79,6 +81,31 @@ earlier CI runs only cover the baseline.
    lock entry unchanged. The full audit then reported zero findings.
    This is an observation from that audit, with no broader security claim.
 
+## Linux asset access
+
+The [first PR smoke check](https://github.com/keith1117/TopoLab/actions/runs/52715593567/job/163148282151)
+on [d06fa4d](https://github.com/keith1117/TopoLab/commit/d06fa4d9062c8bd5654cf49984541843ac1a9e37)
+ran on Linux amd64 with Docker Engine 28.0.4. The page and API probes
+passed. Nginx then logged a permission error while looking up the entry
+script. Its fallback returned the 596-byte home page with HTTP 200. The
+JavaScript check failed before submission and exited with code 1.
+
+A local check with the same non-root server reproduced that response by
+removing directory traversal from a temporary copy of the assets. Restoring
+it returned the 310,993-byte script. Denying read access to the script alone
+returned HTTP 403. The original runner did not record the directory mode.
+The failing image had used a symbolic permission expression while copying
+the file tree between build stages.
+
+The [web build](../../docker/web.Dockerfile) now sets directories to 0755
+and files to 0644 in the builder, then copies the tree without a mode override.
+The final image checks traversal and file access as its server user. On this
+Mac, a fresh checkout with the same three owner-only inputs as CI served
+all six files from the final browser walkthrough byte for byte. A new
+point-load job converged at step 16 and retained its complete record
+after API restart. The three browser walkthroughs preceded this packaging
+correction.
+
 ## Walkthrough
 
 Use [the three presets](../frontend.md#try-the-three-beam-examples).
@@ -114,7 +141,7 @@ steps, final displacements and reactions. A separate check of the mean
 of each physical field agreed with the recorded volume within 1e-12.
 That comparison only checks roundoff in the saved data.
 
-The last local build and startup took 228 seconds with some cached
+The walkthrough build and startup took 228 seconds with some cached
 layers. Once open, the automated browser reached the first comparison
 in about 20 seconds and saw all three results in about 25 seconds.
 These are observations from one run. Installation is separate from
@@ -158,8 +185,8 @@ visitor's pace or a solver speedup.
 The three new interruption checks first failed against the previous UI.
 After the change, locked installation, type checking, all 186 frontend
 tests and the production build passed with Node 26.2.0 and npm 11.13.0.
-All six files served by the final Linux build matched the checked local
-build byte for byte. The two deferred Plotly bundles still trigger size
+The web images from the final walkthrough and the packaging recheck
+served the six checked files byte for byte. The two deferred Plotly bundles still trigger size
 warnings. Chrome also reported a canvas readback performance warning.
 
 The [repository checks](../repository_policy.md#required-checks) passed

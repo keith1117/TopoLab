@@ -7,6 +7,8 @@
 Three public examples produced identical full results on a clean baseline
 and two local builds. All four terminal records in each workspace survived
 container replacement. An interrupted job failed without replay.
+The first Linux PR check exposed a script access failure. The web build
+now checks the copied files under the server account.
 
 **Next, after protected publication,** record the separate Windows
 outcome before the final walkthrough. Windows is **untested**.
@@ -20,12 +22,12 @@ the presentation and final checks.
 | Workspace | Accepted and merged in [#300](https://github.com/keith1117/TopoLab/pull/300) | [Beam results](validation/portfolio_workspace.md#check-the-public-beam) · [Browser checks](validation/portfolio_workspace.md#workspace-follow-up-checks) · [Threshold hint](validation/portfolio_workspace.md#density-threshold-hint) · [Software checks](validation/portfolio_workspace.md#local-acceptance) |
 | Examples | Accepted and merged in [#301](https://github.com/keith1117/TopoLab/pull/301) | [Three converged runs](validation/portfolio_examples.md#saved-results) · [Browser checks](validation/portfolio_examples.md#browser-checks) · [Release checks](validation/portfolio_examples.md#release-checks) · [Software checks](validation/portfolio_examples.md#software-checks-and-limits) |
 | Comparison | Accepted and merged in [#302](https://github.com/keith1117/TopoLab/pull/302) | [Saved results](validation/portfolio_comparison.md#saved-results) · [Browser checks](validation/portfolio_comparison.md#browser-checks) · [Release checks](validation/portfolio_comparison.md#release-checks) · [Software checks and limits](validation/portfolio_comparison.md#software-checks-and-limits) |
-| Reproduction | Mac checks passed locally. Windows untested. | [Startup findings](validation/portfolio_reproduction.md#startup-findings) · [Walkthrough](validation/portfolio_reproduction.md#walkthrough) · [Recovery](validation/portfolio_reproduction.md#recovery) · [Software checks and limits](validation/portfolio_reproduction.md#software-checks-and-limits) |
+| Reproduction | Mac checks passed locally. Windows untested. | [Startup findings](validation/portfolio_reproduction.md#startup-findings) · [Linux asset access](validation/portfolio_reproduction.md#linux-asset-access) · [Walkthrough](validation/portfolio_reproduction.md#walkthrough) · [Recovery](validation/portfolio_reproduction.md#recovery) · [Software checks and limits](validation/portfolio_reproduction.md#software-checks-and-limits) |
 | Presentation | Pending | Update the guide and demo, explain decisions and limits, and verify the delivered revision |
 
-**Time recorded — 18.42 hours** through 08:17:32 UTC on 30 December 2026.
+**Time recorded — 19.17 hours** through 09:02:51 UTC on 30 December 2026.
 The first three items took 6.84, 4.88 and 4.61 hours including publication.
-Reproduction accounts for 2.08 hours through this checkpoint.
+Reproduction accounts for 2.84 hours through this checkpoint.
 Totals use elapsed seconds before rounding, including implementation,
 review, checks and attended waits. The external handoff tracks subsequent
 publication time. Review scope at 20 hours. Stop at 30 hours or after two
