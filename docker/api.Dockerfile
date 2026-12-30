@@ -13,7 +13,7 @@ FROM python:3.12.10-slim-bookworm@sha256:fd95fa221297a88e1cf49c55ec1828edd7c5a42
 WORKDIR /app
 ENV PATH="/app/.venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=builder /app/.venv /app/.venv
-COPY docker/api_app.py /app/api_app.py
+COPY --chmod=0644 docker/api_app.py /app/api_app.py
 RUN groupadd --gid 10001 topolab \
     && useradd --uid 10001 --gid 10001 --no-create-home topolab \
     && mkdir /data \

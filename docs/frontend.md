@@ -9,9 +9,9 @@ limits and load direction.
 ## Inspect a beam locally
 
 Start the [local stack](getting_started.md#local-api-and-frontend-stack)
-and open <http://127.0.0.1:8080>. For a development session, start the
-two processes under [local development](#local-development) and open the
-Vite address instead.
+and open <http://127.0.0.1:8080> or your [chosen port](getting_started.md#troubleshooting).
+For a development session, start the two processes under
+[local development](#local-development) and open the Vite address.
 
 1. In **Problem inputs**, enter the material budget as a fraction or a
    percentage. For example, 0.305 and 30.5% specify the same target.
@@ -237,6 +237,15 @@ to replace another run's detail. The client retains the newest confirmed
 progress even when a refresh moves the selected row to a different page.
 A newly terminal summary disables cancellation and prompts a fresh detail
 read. A conflict response alone does not establish how a run ended.
+
+### If a run was interrupted
+
+If a running job loses its owner, [recovery](run_ownership.md#recovery)
+marks it failed after the lease expires. **Calculation interrupted**
+means a new run is needed to try again. Open **Run info** for the original
+solver message and saved inputs. The form still holds your current draft.
+For an exact example match, reload the named example before submitting.
+Loading it will let you check the changes without starting a job.
 
 ## Convergence visualization contract
 

@@ -32,21 +32,20 @@ remain outside the current delivery evidence.
 
 ## Run locally
 
-For the numerical demo, install Python 3.12 and [uv](https://docs.astral.sh/uv/):
+You'll need Git, Docker running Linux containers, Docker Compose with
+`--wait` support and a browser with WebGL for the 3D views. The first
+build needs internet access. It runs Python and Node inside Docker.
 
 ```bash
-uv sync --dev --locked
-PYTHONPATH=src uv run --locked python -m topolab.demo --output-dir /tmp/topolab-demo
+git clone https://github.com/keith1117/TopoLab.git
+cd TopoLab
+docker compose up --build -d --wait
 ```
 
-For the API and frontend, use Docker with Compose from the repository root:
-
-```bash
-docker compose up --build -d
-```
-
-Open <http://127.0.0.1:8080>. See [getting started](docs/getting_started.md) for the
-walkthrough, result format and local-stack limits.
+Open <http://127.0.0.1:8080> and look for **API connected**.
+Already have a checkout? Run just the last command from its root.
+See [startup help](docs/getting_started.md#troubleshooting) if the build
+stalls or port 8080 is busy.
 
 In the [workspace](docs/frontend.md#inspect-a-beam-locally), open
 **Beam examples**, choose **Reference beam** and select **Load example**.
@@ -60,6 +59,14 @@ In **Run history**, choose **Compare runs**. If names are missing, use
 **Show setups**. Select the reference first and the 40% run second, then
 choose **View comparison**. Check that both runs converged before
 comparing compliance.
+
+Stop the stack with `docker compose down` after your runs finish.
+From the same folder, use `docker compose up -d --wait` and reopen
+**Run history**. The [database volume](docs/getting_started.md#keep-your-results)
+keeps your results. An interrupted solve cannot resume.
+
+For the separate [command-line demo](docs/getting_started.md#canonical-local-demo),
+install Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ## Documentation
 

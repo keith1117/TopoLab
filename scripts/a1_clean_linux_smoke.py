@@ -1,7 +1,7 @@
 """Exercise the local Compose stack from a clean Linux checkout.
 
-Run after ``docker compose -p topolab-a14 up --build --wait -d``. All generated
-state stays in the Compose volume, which the caller should remove with ``down -v``.
+Run after ``docker compose -p topolab-a14 up --build --wait -d``. This script
+submits a job and restarts the API. Use a disposable project.
 """
 
 from __future__ import annotations
@@ -72,11 +72,21 @@ def _compose(project: str, *args: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="http://127.0.0.1:8080/")
+    parser.add_argument("--base-url", help="Optional expected loopback URL for this project")
     parser.add_argument("--project", default="topolab-a14")
     args = parser.parse_args()
-    base = args.base_url.rstrip("/") + "/"
     started = time.monotonic()
+
+    # The HTTP submission and the later API restart must target the same stack.
+    try:
+        binding = _compose(args.project, "port", "web", "8080")
+    except (OSError, subprocess.CalledProcessError):
+        parser.error(f"Cannot find the web port. Check docker compose -p {args.project} ps")
+    if not re.fullmatch(r"127\.0\.0\.1:[1-9][0-9]{0,4}", binding):
+        parser.error(f"Expected a single web port on 127.0.0.1 for {args.project}")
+    base = f"http://{binding}/"
+    if args.base_url is not None and args.base_url.rstrip("/") + "/" != base:
+        parser.error(f"--base-url must match {base} for {args.project}")
 
     status, content_type, html = _wait_for_frontend(base)
     assert status == 200 and content_type == "text/html"
@@ -85,6 +95,9 @@ def main() -> None:
     asset_url = urljoin(base, script.group(1).decode("ascii"))
     asset_status, asset_type, asset = _read(asset_url)
     assert asset_status == 200 and "javascript" in asset_type and asset
+    # Static files copied from the checkout must also reach the unprivileged server.
+    icon_status, _, icon = _read(urljoin(base, "favicon.svg"))
+    assert icon_status == 200 and icon == (ROOT / "frontend/public/favicon.svg").read_bytes()
 
     page = _json(urljoin(base, "runs"))
     assert isinstance(page["items"], list)

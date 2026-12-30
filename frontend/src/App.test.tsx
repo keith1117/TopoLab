@@ -1093,6 +1093,29 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: "Open run new" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it.each([
+    [80, "load Reference beam from Beam examples"],
+    [40, "Check Run info"],
+  ] as const)("explains an interrupted %i-step run without changing the draft or retrying", async (limit, hint) => {
+    const error = "RunInterruptedError: process exited before run reached a terminal state";
+    const failed = { ...pendingSnapshot("lost"), status: "failed" as const, error, iteration: 4 };
+    failed.problem.optimization.max_iterations = limit;
+    listRunsMock.mockResolvedValue({ items: [failed], next_cursor: null });
+    getRunMock.mockResolvedValue(failed);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Volume fraction"), { target: { value: "0.45" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Open run lost" }));
+    const message = await screen.findByText(/This run cannot resume/);
+    expect(message).toHaveTextContent(hint);
+    expect(screen.getByText(`Iteration 4 of ${limit} maximum`)).toBeVisible();
+    expect(screen.getByText(error)).not.toBeVisible();
+    fireEvent.click(screen.getByText("Run info"));
+    expect(screen.getByText(error)).toBeVisible();
+    expect(screen.getByLabelText("Volume fraction")).toHaveValue(0.45);
+    expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
+    expect(createRunMock).not.toHaveBeenCalled();
+  });
+
   it("separates failed, cancelled and successful but unconverged runs", async () => {
     const failed = { ...pendingSnapshot("bad"), status: "failed" as const, error: "Invalid constraint" };
     const ok = snapshot(summary("limit"));

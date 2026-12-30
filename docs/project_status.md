@@ -1,35 +1,37 @@
 # Current project status
 
-**29 December 2026 UTC · Side-by-side comparison passed local acceptance.**
-[Compare the beams](frontend.md#compare-two-saved-runs) in the
-[Plan B workspace](planning/TopoLab_portfolio_delivery.md). Under the same
-load, the 40% example had 59.6% lower compliance than the 30% reference.
-The side load changed the layout at the same budget. Both comparisons
-use the stored results and can be reopened from history.
+**30 December 2026 UTC · Mac reproduction passed locally.**
+[Start the workspace](getting_started.md#local-api-and-frontend-stack),
+[compare saved beams](frontend.md#compare-two-saved-runs) and
+[reopen the results](getting_started.md#keep-your-results).
+Three public examples produced identical full results on a clean baseline
+and two local builds. All four terminal records in each workspace survived
+container replacement. An interrupted job failed without replay.
+The first Linux PR check exposed a script access failure. The web build
+now checks the copied files under the server account.
 
-**Next, on request after protected publication,** verify the local start,
-full walkthrough and retained history after restart from a clean checkout.
-Windows remains untested and requires separate agreement for access.
-Check the four CI jobs on the pull request and the exact merged revision.
-The [examples merge](https://github.com/keith1117/TopoLab/commit/0b682c34b6b8bd1b0ed33cae3cf26b1a21eeafa8)
-passed both sets of checks.
+**Next, after protected publication,** record the separate Windows
+outcome before the final walkthrough. Windows is **untested**.
+Checking it requires the owner's agreement on the machine and access.
+Verify all four CI jobs on the pull request and exact merged revision.
+The [delivery plan](planning/TopoLab_portfolio_delivery.md) still requires
+the presentation and final checks.
 
 | Deliverable | Status | Evidence or outstanding work |
 |---|---|---|
 | Workspace | Accepted and merged in [#300](https://github.com/keith1117/TopoLab/pull/300) | [Beam results](validation/portfolio_workspace.md#check-the-public-beam) · [Browser checks](validation/portfolio_workspace.md#workspace-follow-up-checks) · [Threshold hint](validation/portfolio_workspace.md#density-threshold-hint) · [Software checks](validation/portfolio_workspace.md#local-acceptance) |
 | Examples | Accepted and merged in [#301](https://github.com/keith1117/TopoLab/pull/301) | [Three converged runs](validation/portfolio_examples.md#saved-results) · [Browser checks](validation/portfolio_examples.md#browser-checks) · [Release checks](validation/portfolio_examples.md#release-checks) · [Software checks](validation/portfolio_examples.md#software-checks-and-limits) |
-| Comparison | Passed local acceptance | [Saved results](validation/portfolio_comparison.md#saved-results) · [Browser checks](validation/portfolio_comparison.md#browser-checks) · [Release checks](validation/portfolio_comparison.md#release-checks) · [Software checks and limits](validation/portfolio_comparison.md#software-checks-and-limits) |
-| Reproduction | Pending | Verify a clean start and saved history after restart. Windows remains untested. |
+| Comparison | Accepted and merged in [#302](https://github.com/keith1117/TopoLab/pull/302) | [Saved results](validation/portfolio_comparison.md#saved-results) · [Browser checks](validation/portfolio_comparison.md#browser-checks) · [Release checks](validation/portfolio_comparison.md#release-checks) · [Software checks and limits](validation/portfolio_comparison.md#software-checks-and-limits) |
+| Reproduction | Mac checks passed locally. Windows untested. | [Startup findings](validation/portfolio_reproduction.md#startup-findings) · [Linux asset access](validation/portfolio_reproduction.md#linux-asset-access) · [Walkthrough](validation/portfolio_reproduction.md#walkthrough) · [Recovery](validation/portfolio_reproduction.md#recovery) · [Software checks and limits](validation/portfolio_reproduction.md#software-checks-and-limits) |
 | Presentation | Pending | Update the guide and demo, explain decisions and limits, and verify the delivered revision |
 
-**Time recorded — 14.95 hours** through 22:39:19 UTC on 29 December 2026.
-The workspace and examples took 6.84 and 4.88 hours respectively,
-including publication. Comparison work accounts for 3.23 hours through
-this checkpoint. Totals use elapsed seconds, including implementation,
-review, checks and attended waits. The local handoff records subsequent
+**Time recorded — 19.17 hours** through 09:02:51 UTC on 30 December 2026.
+The first three items took 6.84, 4.88 and 4.61 hours including publication.
+Reproduction accounts for 2.84 hours through this checkpoint.
+Totals use elapsed seconds before rounding, including implementation,
+review, checks and attended waits. The external handoff tracks subsequent
 publication time. Review scope at 20 hours. Stop at 30 hours or after two
-ineffective attempts on one blocker. The portfolio still needs all five
-deliverables and the final checks.
+ineffective attempts on one blocker.
 
 **Research remains paused.** [E3](validation/p17_y_midplane_exposed18_e3_result.md)
 is the last formal panel. Fixed P/17 did not establish reliable end-to-end
