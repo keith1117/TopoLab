@@ -1,5 +1,11 @@
 import type { IterationResult, RunSnapshot } from "./types";
 
+// Only the exact persisted interruption message identifies a lost running job.
+export function wasInterrupted(run: RunSnapshot) {
+  return run.status === "failed" && run.result === null &&
+    run.error === "RunInterruptedError: process exited before run reached a terminal state";
+}
+
 function metricRow(step: IterationResult) {
   return Number.isSafeInteger(step?.iteration) && step.iteration > 0 &&
     Number.isFinite(step.compliance) && step.compliance >= 0 &&

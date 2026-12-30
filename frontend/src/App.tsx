@@ -11,6 +11,7 @@ import { IterationNotice } from "./IterationNotice";
 import { ModelPreview } from "./ModelPreview";
 import { defaults, problemFromValues } from "./problemForm";
 import { directionName, savedInputs } from "./savedInputs";
+import { wasInterrupted } from "./savedResult";
 import { RunList, runState, shortId, StatusBadge, timestamp } from "./RunList";
 import { RunSubmissionForm } from "./RunSubmissionForm";
 import { isActive, useRuns } from "./useRuns";
@@ -359,6 +360,7 @@ function RunDetail({ run, jobs, busy, visible, onSubmitProblem, onCompare }: {
   const { cancelling, cancellationError } = jobs;
   const { result, status, problem } = run;
   const example = matchingExample(problem);
+  const interrupted = wasInterrupted(run);
   const last = result?.history.at(-1);
   const change = last && densityReading(last.density_change, problem.optimization.convergence_tolerance);
   const active = isActive(run);
@@ -380,9 +382,14 @@ function RunDetail({ run, jobs, busy, visible, onSubmitProblem, onCompare }: {
           <div><dt>Last update</dt><dd>{timestamp(run.updated_at)}</dd></div>
           {savedInputs(problem).map(({ id, label, value }) =>
             <div key={id}><dt>{label}</dt><dd>{value}</dd></div>)}
+          {interrupted && <div className="solver-message"><dt>Solver message</dt><dd>{run.error}</dd></div>}
         </dl>
       </details>
-      {run.error && <ErrorNotice title="Solver message" message={run.error} />}
+      {interrupted ? (
+        <ErrorNotice title="Calculation interrupted" message={example
+          ? `This run cannot resume. To start over, load ${example} from Beam examples, then submit a new run.`
+          : "This run cannot resume. Check Run info before starting a new run. The form may have different inputs."} />
+      ) : run.error && <ErrorNotice title="Solver message" message={run.error} />}
       {status === "succeeded" && result ? (
         <>
           {result.converged === false && (

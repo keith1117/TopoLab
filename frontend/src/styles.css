@@ -618,6 +618,7 @@ code { font-family: var(--mono); }
 .run-info .identity code { color: var(--muted); }
 .run-info dl { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
 .run-info dd { font-weight: 500; font-size: 13px; }
+.run-info .solver-message { grid-column: 1 / -1; }
 .progress-stage { padding: 30px 22px; min-height: 390px; display: grid; place-items: center; }
 .progress-content {
   width: min(100%, 410px);

@@ -851,6 +851,20 @@ describe("Saved run comparison", () => {
     expect(screen.getByRole("button", { name: "Open run first" })).toBeEnabled();
   });
 
+  it("explains interruption on the affected side without a stiffness comparison", async () => {
+    const other = saved("other");
+    other.status = "failed";
+    other.error = "RunInterruptedError: process exited before run reached a terminal state";
+    other.result = null;
+    history(saved("first"), other);
+    render(<App />);
+    const pair = await choose();
+    const hint = await pair.findByText(/Calculation interrupted/);
+    expect(pair.getByRole("region", { name: "Run B" })).toContainElement(hint);
+    expect(pair.getByRole("row", { name: "Convergence Converged Unavailable" })).toBeVisible();
+    expect(pair.queryByText(/lower compliance|stiffer design/)).toBeNull();
+  });
+
   it("retains the provisional warning when the other run failed", async () => {
     const first = saved("first");
     first.result!.converged = false;

@@ -1,5 +1,18 @@
 # Development history
 
+## 2026-12-30 UTC — Repeat the local walkthrough from a fresh checkout
+
+The [startup guide](getting_started.md#local-api-and-frontend-stack)
+now leads with the browser demo and explains how to retain history.
+The images handle a private checkout and the web service checks both
+the page and the API path. A local setting lets users change the web port.
+
+[Mac checks](validation/portfolio_reproduction.md) matched the three
+example results across separate projects, reopened saved comparisons
+and verified cancellation after restart. The workspace explains an
+interrupted solve and keeps its original error in **Run info**.
+Windows remains untested. See the [delivery checklist](project_status.md).
+
 ## 2026-12-29 UTC — Compare two saved runs
 
 The [comparison](frontend.md#compare-two-saved-runs) opens two saved

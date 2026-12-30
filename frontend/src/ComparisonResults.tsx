@@ -7,7 +7,7 @@ import { linkedViews } from "./linkedViews";
 import { runState, shortId, timestamp } from "./RunList";
 import { targetPercent } from "./displayNumbers";
 import { directionName, inputChanges } from "./savedInputs";
-import { finalStep, successConflict } from "./savedResult";
+import { finalStep, successConflict, wasInterrupted } from "./savedResult";
 import type { RunSnapshot } from "./types";
 
 function forceDirection({ loads }: RunSnapshot["problem"]) {
@@ -20,7 +20,9 @@ function forceDirection({ loads }: RunSnapshot["problem"]) {
 function missingReason(run: RunSnapshot) {
   switch (run.status) {
     case "cancelled": return "Cancelled before a result was saved";
-    case "failed": return run.error || "The solver stopped without a result";
+    case "failed":
+      if (wasInterrupted(run)) return "Calculation interrupted. Open this run to review its saved inputs.";
+      return run.error || "The solver stopped without a result";
     case "queued": return run.cancel_requested ? "Cancellation requested" : "Waiting for the solver";
     case "running": return run.cancel_requested ? "Cancellation requested" : "Calculation in progress";
     case "succeeded": return successConflict(run) ?? (run.result ? undefined : "No saved result");

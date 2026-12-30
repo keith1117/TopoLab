@@ -7,6 +7,6 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.28.0-alpine@sha256:c97ff0bf7cbae369953c6da1232ec14ad9f971d66360c5698db0856a4cd657a0
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --chmod=0644 docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder --chmod=u=rwX,go=rX /app/dist /usr/share/nginx/html
 EXPOSE 8080

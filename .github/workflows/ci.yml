@@ -81,6 +81,8 @@ jobs:
           python3 --version
           docker version --format 'Docker server {{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}'
           docker compose version
+      - name: Reproduce a checkout with owner-only read permissions
+        run: chmod 600 docker/api_app.py docker/nginx.conf frontend/public/favicon.svg
       - name: Build and start the local stack
         run: |
           docker compose -p topolab-a14 config -q
